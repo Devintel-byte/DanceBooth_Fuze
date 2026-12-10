@@ -10,7 +10,7 @@ test('participant picks the song on the character screen; operator song applies 
     const p = booth.participant;
     await expect(p.locator('.app.state-attract')).toBeVisible({ timeout: 30_000 });
     // Operator picks a song for new sessions.
-    const songSelect = booth.operator.locator('label', { hasText: 'Song' }).locator('select');
+    const songSelect = booth.operator.locator('label').filter({ hasText: /^Song/ }).locator('select');
     const options = await songSelect.locator('option').allTextContents();
     expect(options.length).toBeGreaterThan(3);
     await songSelect.selectOption({ label: options[1]! });

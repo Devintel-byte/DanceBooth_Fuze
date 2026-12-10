@@ -4,6 +4,8 @@ import type { CentralCandidate, CentralConfigPatch, CentralPlayersView, CentralS
 import {
   boothErrorSchema,
   boothSettingsSchema,
+  eventCustomizationSchema,
+  type EventCustomization,
   characterCatalogSchema,
   difficultySchema,
   eventProfileSchema,
@@ -42,6 +44,10 @@ export const IPC = {
   getErrorHistory: 'booth:get-error-history',
   /** operator -> main (invoke). Reloads the participant window. */
   reloadParticipant: 'booth:reload-participant',
+  /** operator -> main (invoke). Saves the event settings for the active event (replaces them); returns the new bootstrap. */
+  setCustomization: 'booth:set-customization',
+  /** operator -> main (invoke). Stores an uploaded logo image in the booth's data folder; returns its asset path. */
+  uploadLogo: 'booth:upload-logo',
   /** participant -> main (invoke). Registers entered names; returns serial player ids. */
   registerPlayers: 'booth:register-players',
   /** operator -> main (invoke). Score feed status (port, addresses, clients). */
@@ -366,6 +372,33 @@ export const settingsPatchSchema = z
   .strict();
 export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 
+export const setCustomizationSchema = z.object({ values: eventCustomizationSchema }).strict();
+/** Logo uploads: raw image bytes, at most 3 MB. */
+export const LOGO_MAX_BYTES = 3 * 1024 * 1024;
+export const uploadLogoSchema = z
+  .object({ bytes: z.instanceof(Uint8Array).refine((b) => b.byteLength > 0 && b.byteLength <= LOGO_MAX_BYTES, 'logo must be at most 3 MB') })
+  .strict();
+
+/** What the operator's Event settings panel needs: the saved values and the profile's own. */
+export const customizationInfoSchema = z.object({
+  values: eventCustomizationSchema,
+  defaults: z.object({
+    productName: z.string(),
+    productNameAccent: z.string(),
+    eventName: z.string(),
+    tagline: z.string(),
+    meterLabel: z.string(),
+    primaryColor: z.string(),
+    accentColor: z.string(),
+    stageColor: z.string(),
+    logo: z.string().nullable(),
+    resultsDisplaySec: z.number(),
+  }),
+  /** Longest a dance can be: the shortest song of the event, in whole seconds. */
+  longestDanceSec: z.number(),
+});
+export type CustomizationInfo = z.infer<typeof customizationInfoSchema>;
+
 export const bootstrapDataSchema = z.object({
   app: z.object({
     version: z.string(),
@@ -385,6 +418,8 @@ export const bootstrapDataSchema = z.object({
   profiles: z.array(z.object({ id: z.string(), eventName: z.string() })),
   routines: z.array(routineManifestSchema),
   characters: characterCatalogSchema,
+  /** Operator console Event settings (values and profile defaults). */
+  customization: customizationInfoSchema.optional(),
   /** Content problems found at startup; sessions are blocked for invalid routines. */
   contentIssues: z.array(z.object({ file: z.string(), message: z.string() })),
 });
@@ -405,6 +440,10 @@ export interface BoothBridge {
   exportDiagnostics(): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   getErrorHistory(): Promise<{ at: string; code: string; message: string }[]>;
   reloadParticipant(): Promise<void>;
+  /** Saves the event settings for the active event (replacing earlier ones) and returns the updated bootstrap. */
+  setCustomization(values: EventCustomization): Promise<BootstrapData>;
+  /** Stores a PNG, JPEG or WebP logo (at most 3 MB). */
+  uploadLogo(bytes: Uint8Array): Promise<{ ok: true; logo: string } | { ok: false; error: string }>;
   onStatus(listener: (status: ParticipantStatus) => void): () => void;
   // shared
   onSettingsChanged(listener: (settings: z.infer<typeof boothSettingsSchema>) => void): () => void;

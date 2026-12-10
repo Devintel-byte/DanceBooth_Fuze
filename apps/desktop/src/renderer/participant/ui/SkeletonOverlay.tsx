@@ -35,7 +35,20 @@ const EXTREMITIES: [J, J][] = [
   ['rightHeel', 'rightFootIndex'],
   ['rightAnkle', 'rightFootIndex'],
 ];
-const JOINTS: J[] = ['leftShoulder', 'rightShoulder', 'leftElbow', 'rightElbow', 'leftWrist', 'rightWrist', 'leftHip', 'rightHip', 'leftKnee', 'rightKnee', 'leftAnkle', 'rightAnkle'];
+const JOINTS: J[] = [
+  'leftShoulder',
+  'rightShoulder',
+  'leftElbow',
+  'rightElbow',
+  'leftWrist',
+  'rightWrist',
+  'leftHip',
+  'rightHip',
+  'leftKnee',
+  'rightKnee',
+  'leftAnkle',
+  'rightAnkle',
+];
 /** Fully drawn at or above SURE; drawn faint between SEEN and SURE (uncertain joints still show where tracking thinks they are). */
 const SURE = 0.5;
 const SEEN = 0.3;
@@ -45,14 +58,25 @@ const SEEN = 0.3;
  * Drawn from the runtime's per-frame state on its own rAF; no React updates.
  * This shows actual tracking output, never canned animation.
  */
-export function SkeletonOverlay({ runtime, compact = false, zones = 0 }: { runtime: BoothRuntime; compact?: boolean; zones?: 0 | 1 | 2 }) {
+export function SkeletonOverlay({
+  runtime,
+  compact = false,
+  zones = 0,
+}: {
+  runtime: BoothRuntime;
+  compact?: boolean;
+  zones?: 0 | 1 | 2;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     let raf = 0;
     const styles = getComputedStyle(document.documentElement);
     const panel = styles.getPropertyValue('--stage-panel').trim() || 'black';
     const onDark = styles.getPropertyValue('--text-on-dark').trim() || 'white';
-    const colors = [styles.getPropertyValue('--brand-orange').trim() || '#f36b21', styles.getPropertyValue('--brand-gold').trim() || '#f7b928'];
+    const colors = [
+      styles.getPropertyValue('--brand-orange').trim() || '#f36b21',
+      styles.getPropertyValue('--brand-gold').trim() || '#f7b928',
+    ];
     const draw = () => {
       raf = requestAnimationFrame(draw);
       const c = canvas.current;
@@ -88,8 +112,12 @@ export function SkeletonOverlay({ runtime, compact = false, zones = 0 }: { runti
           g.strokeStyle = colors[z] ?? '#fff';
           g.strokeRect(zx, oy + bh * 0.06, zw, bh * 0.88);
           g.fillStyle = onDark;
-          g.font = `700 ${Math.max(14, bh * 0.05)}px Manrope, sans-serif`;
-          g.fillText(zones === 1 ? 'Stand here' : `Player ${z + 1}`, zx + 10, oy + bh * 0.06 + Math.max(18, bh * 0.06));
+          g.font = `700 ${Math.max(14, bh * 0.05)}px 'Plus Jakarta Sans', sans-serif`;
+          g.fillText(
+            zones === 1 ? 'Stand here' : `Player ${z + 1}`,
+            zx + 10,
+            oy + bh * 0.06 + Math.max(18, bh * 0.06),
+          );
         }
         g.setLineDash([]);
       }
@@ -144,7 +172,10 @@ export function SkeletonOverlay({ runtime, compact = false, zones = 0 }: { runti
         const re = pt('rightEar');
         const headAlpha = alphaOf(nose.v);
         if (headAlpha) {
-          const span = Math.min(le.v, re.v) >= SEEN ? Math.hypot(le.x - re.x, le.y - re.y) : Math.hypot(ls.x - rs.x, ls.y - rs.y) * 0.45;
+          const span =
+            Math.min(le.v, re.v) >= SEEN
+              ? Math.hypot(le.x - re.x, le.y - re.y)
+              : Math.hypot(ls.x - rs.x, ls.y - rs.y) * 0.45;
           const r = Math.max(compact ? 6 : 10, span * 0.65);
           g.globalAlpha = headAlpha;
           g.lineWidth = Math.max(2, thick * 0.6);
@@ -173,10 +204,14 @@ export function SkeletonOverlay({ runtime, compact = false, zones = 0 }: { runti
         // Player tag above the head (duo): colour, number, name, and a lock once identity is locked in.
         if (runtime.frame.players.length > 1 || zones === 2) {
           const head = pt('nose');
-          const top = Math.min(...(['leftEye', 'rightEye', 'nose', 'leftShoulder', 'rightShoulder'] as const).map((k) => pt(k).y));
+          const top = Math.min(
+            ...(['leftEye', 'rightEye', 'nose', 'leftShoulder', 'rightShoulder'] as const).map(
+              (k) => pt(k).y,
+            ),
+          );
           const label = `${p.locked ? '\u{1F512} ' : ''}${p.tag}`;
           const fs = compact ? 11 : Math.max(14, bh * 0.034);
-          g.font = `800 ${fs}px Manrope, sans-serif`;
+          g.font = `800 ${fs}px 'Plus Jakarta Sans', sans-serif`;
           const tw = g.measureText(label).width;
           const bx = Math.min(Math.max(ox, head.x - tw / 2 - 8), ox + bw - tw - 16);
           const by = Math.max(oy, top - fs * 3.2);
@@ -194,5 +229,11 @@ export function SkeletonOverlay({ runtime, compact = false, zones = 0 }: { runti
     raf = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(raf);
   }, [runtime, compact, zones]);
-  return <canvas ref={canvas} className={`skeleton-overlay ${compact ? 'compact' : 'full'}`} aria-hidden="true" />;
+  return (
+    <canvas
+      ref={canvas}
+      className={`skeleton-overlay ${compact ? 'compact' : 'full'}`}
+      aria-hidden="true"
+    />
+  );
 }

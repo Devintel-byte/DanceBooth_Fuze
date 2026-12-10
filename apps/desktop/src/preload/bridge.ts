@@ -37,6 +37,8 @@ export function exposeBridge(role: 'participant' | 'operator' | 'leaderboard'): 
     exportDiagnostics: operator ? () => ipcRenderer.invoke(IPC.exportDiagnostics) : notAllowed('exportDiagnostics'),
     getErrorHistory: operator ? () => ipcRenderer.invoke(IPC.getErrorHistory) : notAllowed('getErrorHistory'),
     reloadParticipant: operator ? () => ipcRenderer.invoke(IPC.reloadParticipant) : notAllowed('reloadParticipant'),
+    setCustomization: operator ? (values) => ipcRenderer.invoke(IPC.setCustomization, { values }) : notAllowed('setCustomization'),
+    uploadLogo: operator ? (bytes) => ipcRenderer.invoke(IPC.uploadLogo, { bytes }) : notAllowed('uploadLogo'),
     onStatus: operator ? (l) => subscribe(IPC.operatorStatus, l) : notAllowed('onStatus'),
 
     openLeaderboard: leaderboard ? notAllowed('openLeaderboard') : () => ipcRenderer.invoke(IPC.openLeaderboard),

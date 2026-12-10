@@ -1,16 +1,19 @@
 import { useEffect, useState } from 'react';
 import { effectiveCaptureBackend, type PlayerEntryView, type BoothSettings, type BootstrapData, type Difficulty, type DisplayInfo, type FeedStatusInfo, type OperatorCommand, type ParticipantStatus, type SettingsPatch } from '@booth/contracts';
 import { ConfirmationDialog } from '../components';
-import { booth } from '../shared/booth';
+import { applyBranding, booth } from '../shared/booth';
 import { CentralPanel } from './CentralPanel';
 import { FeedPanel, FeedStatusBar, FeedToasts } from './FeedPanel';
 import { ComponentPreview } from './ComponentPreview';
+import { EventSettingsPanel } from './EventSettingsPanel';
 
 const fmt = (v: number | null | undefined, d = 1) => (v === null || v === undefined ? '—' : v.toFixed(d));
 
 const ACTIVE = ['MODE_SELECT', 'CHARACTER_SELECT', 'CALIBRATION', 'TUTORIAL', 'COUNTDOWN', 'PLAYING', 'PAUSED', 'RESULTS'];
 
-export function OperatorApp({ boot }: { boot: BootstrapData }) {
+export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
+  // Refreshed when Event settings are saved (name and colours in this console follow them).
+  const [boot, setBoot] = useState<BootstrapData>(initialBoot);
   const [status, setStatus] = useState<ParticipantStatus | null>(null);
   const [lastSeen, setLastSeen] = useState(0);
   const [settings, setSettings] = useState<BoothSettings>(boot.settings);
@@ -459,6 +462,17 @@ export function OperatorApp({ boot }: { boot: BootstrapData }) {
         />
 
         <CentralPanel />
+
+        <EventSettingsPanel
+          boot={boot}
+          sessionActive={active}
+          onSaved={(nb) => {
+            setBoot(nb);
+            applyBranding(nb.profile);
+          }}
+          confirm={(title, message, label, run) => setConfirm({ title, message, label, run })}
+          notify={setNotice}
+        />
 
         <section className="panel wide">
           <h2>Error history</h2>

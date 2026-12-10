@@ -1,6 +1,21 @@
 {
-  "$comment": "Songs for the booth. Put each source file (MP3 or WAV) in assets/audio/source/, add an entry here, then run `pnpm assets:music` and `pnpm assets:routines`. bpm: the song's tempo (approximate is fine; the script refines it \u00b11.5). startNear: seconds into the song where the excerpt should start. beats: excerpt length in beats (e.g. 80 beats at 110 BPM is about 45 s). See docs/custom-music.md.",
+  "$comment": "Songs for the booth. Put each source file (MP3 or WAV) in assets/audio/source/, add an entry here, then run `pnpm assets:music` and `pnpm assets:routines`. bpm: the song's tempo (approximate is fine; the script refines it ±1.5). startNear: seconds into the song where the excerpt should start. beats: excerpt length in beats (e.g. 80 beats at 110 BPM is about 45 s). See docs/custom-music.md.",
   "tracks": [
+    {
+      "id": "fuze-theme",
+      "title": "FUZE Theme Song",
+      "artist": "FUZE Festival",
+      "file": "fuze-theme.mp3",
+      "bpm": 113.5,
+      "startNear": 8,
+      "beats": 88,
+      "license": {
+        "source": "FUZE Theme Song (Master Mix Edit, Remastered), supplied by the client for the FUZE Festival booth",
+        "license": "Supplied by the event owner for use at the FUZE Festival booth",
+        "attribution": "FUZE Theme Song, FUZE Festival.",
+        "placeholder": false
+      }
+    },
     {
       "id": "funkorama",
       "title": "Funkorama",

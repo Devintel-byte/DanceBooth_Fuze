@@ -24,3 +24,19 @@ export function pickDance(count: number, last: number | undefined, random: () =>
   const i = Math.floor(random() * (count - 1));
   return i >= last ? i + 1 : i;
 }
+
+/** Moves this close to the cut are dropped: the judge needs this long after a move to score it. */
+export const TRIM_JUDGE_MARGIN_SEC = 1;
+
+/**
+ * The dance cut to `maxSec` seconds (operator console "Dance length"): the
+ * song ends there and only moves that can still be judged before the cut
+ * remain, so scoring and the energy meter scale to the shorter dance.
+ * 0, or a length at least as long as the song, keeps the whole dance.
+ */
+export function trimToLength(routine: RoutineManifest, maxSec: number): RoutineManifest {
+  if (!(maxSec > 0) || maxSec >= routine.durationSec) return routine;
+  const moves = routine.moves.filter((m) => m.timeSec <= maxSec - TRIM_JUDGE_MARGIN_SEC);
+  // Never leave a dance without moves (an absurdly short setting): keep the first one.
+  return { ...routine, durationSec: maxSec, moves: moves.length > 0 ? moves : routine.moves.slice(0, 1) };
+}

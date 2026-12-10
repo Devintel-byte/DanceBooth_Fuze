@@ -8,19 +8,19 @@ the operator as content issues).
 
 Schema: `routineManifestSchema` in `packages/contracts/src/schemas.ts`.
 
-| Field | Notes |
-| --- | --- |
-| `schemaVersion`, `id`, `contentVersion` | `id` is a stable slug; bump `contentVersion` on any change |
-| `title`, `subtitle` | Participant-facing |
-| `audio.file`, `audio.offsetMs` | Relative asset path; per-track offset added to the booth calibration offset |
-| `animation` | `procedural-keyframes` (judged poses only, no instructor animation; used by the dev/test routine, which is not enabled in the event profile) or `glb-clip` (`file`, `clip`) |
-| `durationSec`, `bpm`, `firstBeatSec`, `sections` | Timeline metadata; beat cues and stage pulses use `bpm` |
-| `difficulty` | Default difficulty preset |
-| `mirroring` | `mirror` or `same-side` (see decision 0004) |
-| `requiredGroups` | `arms`, `legs`, `torso`; legs require full-body framing at calibration |
-| `moves[]` | `timeSec`, `label`, `judged`, `pose` (segment → `[x, y]` display-space direction of the instructor facing the viewer) |
-| `license.audio`, `license.choreography` | `source`, `license`, `attribution`, `placeholder` |
-| `integrity` | Optional SHA-256 per referenced asset, verified at startup |
+| Field                                            | Notes                                                                                                                                                                       |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`, `id`, `contentVersion`          | `id` is a stable slug; bump `contentVersion` on any change                                                                                                                  |
+| `title`, `subtitle`                              | Participant-facing                                                                                                                                                          |
+| `audio.file`, `audio.offsetMs`                   | Relative asset path; per-track offset added to the booth calibration offset                                                                                                 |
+| `animation`                                      | `procedural-keyframes` (judged poses only, no instructor animation; used by the dev/test routine, which is not enabled in the event profile) or `glb-clip` (`file`, `clip`) |
+| `durationSec`, `bpm`, `firstBeatSec`, `sections` | Timeline metadata; beat cues and stage pulses use `bpm`                                                                                                                     |
+| `difficulty`                                     | Default difficulty preset                                                                                                                                                   |
+| `mirroring`                                      | `mirror` or `same-side` (see decision 0004)                                                                                                                                 |
+| `requiredGroups`                                 | `arms`, `legs`, `torso`; legs require full-body framing at calibration                                                                                                      |
+| `moves[]`                                        | `timeSec`, `label`, `judged`, `pose` (segment → `[x, y]` display-space direction of the instructor facing the viewer)                                                       |
+| `license.audio`, `license.choreography`          | `source`, `license`, `attribution`, `placeholder`                                                                                                                           |
+| `integrity`                                      | Optional SHA-256 per referenced asset, verified at startup                                                                                                                  |
 
 Authoring rules: poses must read clearly in the frontal plane (2D scoring cannot see depth); keep at least ~0.5 s between judged moves; avoid moves whose key segments overlap the torso from the camera's view.
 
@@ -32,17 +32,17 @@ Every character is `kind: "glb"` (GLB or FBX) with `file` and `rig`. The procedu
 
 ### GLB art contract (proposal, to be confirmed with the art vendor)
 
-| Item | Requirement |
-| --- | --- |
-| Format | glTF 2.0 binary (`.glb`), **no Draco/KTX2** until local decoders are added |
-| Units / axes | Metres; +Y up; character faces +Z (toward camera); origin between feet on the floor |
-| Rest pose | T-pose or A-pose, documented; arms along ±X |
-| Skeleton | Mixamo-compatible names: `Hips, Spine, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand, LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot` (prefix `mixamorig:` tolerated). Validated by `validateRig()` |
-| Skinning | ≤ 4 influences per vertex; one skinned mesh preferred |
-| Animation | Named clips; 30 fps; in-place (no root motion — root translation is ignored) |
-| Materials | PBR metallic-roughness; material slots named `Body`, `Outfit_Primary`, `Outfit_Secondary`, `Accent`, `Skin` so palettes can recolour them |
-| Outfits | Palette recolouring of the named slots; optional mesh variants as separate nodes toggled by name |
-| Budgets (proposed, to measure) | ≤ 30k triangles per character, ≤ 3 materials, ≤ 2 × 2048² textures, ≤ 8 MB per GLB |
+| Item                           | Requirement                                                                                                                                                                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Format                         | glTF 2.0 binary (`.glb`), **no Draco/KTX2** until local decoders are added                                                                                                                                                                                 |
+| Units / axes                   | Metres; +Y up; character faces +Z (toward camera); origin between feet on the floor                                                                                                                                                                        |
+| Rest pose                      | T-pose or A-pose, documented; arms along ±X                                                                                                                                                                                                                |
+| Skeleton                       | Mixamo-compatible names: `Hips, Spine, Spine2, Neck, Head, LeftArm, LeftForeArm, LeftHand, RightArm, RightForeArm, RightHand, LeftUpLeg, LeftLeg, LeftFoot, RightUpLeg, RightLeg, RightFoot` (prefix `mixamorig:` tolerated). Validated by `validateRig()` |
+| Skinning                       | ≤ 4 influences per vertex; one skinned mesh preferred                                                                                                                                                                                                      |
+| Animation                      | Named clips; 30 fps; in-place (no root motion — root translation is ignored)                                                                                                                                                                               |
+| Materials                      | PBR metallic-roughness; material slots named `Body`, `Outfit_Primary`, `Outfit_Secondary`, `Accent`, `Skin` so palettes can recolour them                                                                                                                  |
+| Outfits                        | Palette recolouring of the named slots; optional mesh variants as separate nodes toggled by name                                                                                                                                                           |
+| Budgets (proposed, to measure) | ≤ 30k triangles per character, ≤ 3 materials, ≤ 2 × 2048² textures, ≤ 8 MB per GLB                                                                                                                                                                         |
 
 ## Replay fixtures (`assets/fixtures/*.json`)
 
@@ -102,12 +102,12 @@ them.
    `materialSlots` to the model's material names. Set `scale` so the character is
    about 1.75 units tall (Mixamo exports in centimetres, so use about 0.01).
 5. Edit `assets/choreography/plan.json`: set `character`, list the clip files in `clipFiles`, and use the clip
-   names (file names without `.fbx`) in `pool`. Then run `pnpm assets:routines --dry-run` followed by `pnpm assets:routines`. FBX characters can be used directly, so step 3 is optional. The first real import is Michelle plus 14 clips (session 5); see `assets/choreography/plan.json`. FBX characters with embedded textures load in the build script through a small DOM stub (textures are skipped there).
+   names (file names without `.fbx`) in `pool`. Then run `pnpm assets:routines --dry-run` followed by `pnpm assets:routines`. FBX characters can be used directly, so step 3 is optional. The asset scripts load models through `scripts/node-model.ts`, which skips textures and retargets clips onto Character Creator and Biped skeletons the same way the app does.
 
 Adding a character (catalog entry, scale, portrait with `pnpm assets:portraits`,
 profile) is described step by step in [rebranding.md](rebranding.md#characters).
-To measure a model's height for `rig.scale`, render it once with the portrait tool
-or open it in Blender; Mixamo FBX units vary between characters (Michelle 166, Remy 378).
+Set `rig.heightM` rather than `rig.scale`: the app scales the model to that height
+whatever units the file uses.
 
 Mixamo's terms allow its characters and animations in commercial projects, but
 not redistribution of the raw files. Keep them in the private repository and

@@ -94,7 +94,13 @@ function LeaderboardApp({ profile, assetBaseUrl }: { profile: EventProfile; asse
         </ol>
       )}
       <footer className="lb-foot">
-        Best score per player today · live booth sessions only · {board?.sessionsCounted ?? 0} sessions
+        <span>Best score per player today · live booth sessions only · {board?.sessionsCounted ?? 0} sessions</span>
+        {profile.sponsor && (
+          <span className="lb-sponsor">
+            {profile.sponsor.label && <span className="lb-sponsor-label">{profile.sponsor.label}</span>}
+            <img src={`${assetBaseUrl}${profile.sponsor.logo}`} alt={profile.sponsor.name} draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />
+          </span>
+        )}
       </footer>
     </div>
   );

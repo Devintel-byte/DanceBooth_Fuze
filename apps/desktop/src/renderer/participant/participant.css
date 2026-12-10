@@ -74,27 +74,6 @@
   color: var(--text-primary);
 }
 
-.logo-slot {
-  display: grid;
-  place-items: center;
-  min-width: 160px;
-  height: 56px;
-}
-
-.logo-slot img {
-  display: block;
-  height: 96px;
-  width: auto;
-  max-width: 260px;
-  /* Trim the transparent margin above and below the artwork (the logo itself is untouched). */
-  object-view-box: inset(15% 1% 15% 1%);
-  padding: 6px 10px;
-  border-radius: 14px;
-  /* The supplied logo has a white field; a plain white card keeps it clean on the dark stage (no watermarking, no stretching). */
-  background: #ffffff;
-  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
-}
-
 /* Product name with a sponsor accent: white on a malt-brown pill (readable over the light studio), sponsor part in brand orange. */
 .wordmark.has-accent {
   background: var(--stage-panel);
@@ -106,7 +85,11 @@
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(80vw 60vh at 50% 0%, color-mix(in srgb, var(--brand-orange) 30%, transparent), transparent 70%),
+    radial-gradient(
+      80vw 60vh at 50% 0%,
+      color-mix(in srgb, var(--brand-orange) 30%, transparent),
+      transparent 70%
+    ),
     var(--stage-background);
 }
 
@@ -197,7 +180,11 @@
   width: 90%;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: repeating-conic-gradient(from 0deg, var(--surface-warm) 0deg 8deg, transparent 8deg 16deg);
+  background: repeating-conic-gradient(
+    from 0deg,
+    var(--surface-warm) 0deg 8deg,
+    transparent 8deg 16deg
+  );
   opacity: 0.9;
   pointer-events: none;
 }
@@ -806,7 +793,9 @@
   position: absolute;
   bottom: 48px;
   left: 8px;
-  font: 12px/1.4 Consolas, monospace;
+  font:
+    12px/1.4 Consolas,
+    monospace;
   background: rgba(0, 0, 0, 0.75);
   color: #e8ffe8;
   padding: 6px 8px;
@@ -1098,11 +1087,19 @@
   opacity: 0.85;
 }
 @keyframes calib-help-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .calib-help { animation: none; }
+  .calib-help {
+    animation: none;
+  }
 }
 
 /* ---------- energy experience (FUZE) ---------- */
@@ -1135,9 +1132,10 @@
 }
 
 .energy-tube {
+  --tube-h: min(46vh, 440px);
   position: relative;
   width: 64px;
-  height: min(46vh, 440px);
+  height: var(--tube-h);
   border-radius: 34px;
   border: 3px solid color-mix(in srgb, var(--brand-gold) 70%, transparent);
   background: rgb(255 255 255 / 0.06);
@@ -1148,10 +1146,75 @@
   position: absolute;
   inset: auto 4px 4px;
   max-height: calc(100% - 8px);
+  overflow: hidden;
   border-radius: 28px;
-  background: linear-gradient(to top, var(--brand-orange-dark), var(--brand-orange) 45%, var(--brand-gold));
-  box-shadow: 0 0 24px color-mix(in srgb, var(--brand-gold) 70%, transparent);
-  transition: height 450ms var(--ease-out);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--zone, var(--brand-gold)) 70%, transparent);
+  transition:
+    height 450ms var(--ease-out),
+    box-shadow 300ms;
+}
+
+/* Reading-bar zones (red, orange, yellow, green: see ENERGY_ZONES in energy.tsx),
+   sized to the whole tube and anchored at the bottom, so each band keeps its place
+   and is revealed as the fill rises. Thin dark lines split it into 20 cells. */
+.energy-bands {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tube-h) - 8px);
+  background:
+    repeating-linear-gradient(
+      to top,
+      transparent 0 calc(5% - 2px),
+      rgb(0 0 0 / 0.35) calc(5% - 2px) 5%
+    ),
+    linear-gradient(to top, #ff2d55 0 25%, #ff8a00 25% 50%, #ffd60a 50% 75%, #2be07a 75% 100%);
+}
+
+/* Charging bolt: rides just under the top of the fill from 50 % to 100 %. */
+.energy-bolt {
+  position: absolute;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  pointer-events: none;
+  transition: bottom 450ms var(--ease-out);
+  animation: energy-bolt 0.9s ease-in-out infinite;
+}
+
+.energy-bolt-icon {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.energy-bolt-icon path {
+  fill: #ffffff;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+@keyframes energy-bolt {
+  0%,
+  100% {
+    opacity: 0.75;
+    transform: scale(0.9);
+    filter: drop-shadow(0 0 2px #fff);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 8px #fff);
+  }
+}
+
+.energy-gauge.is-full .energy-bolt {
+  width: 32px;
+  height: 32px;
+  margin-left: -16px;
 }
 
 .energy-flash {
@@ -1210,6 +1273,8 @@
 }
 
 .energy-percent {
+  color: var(--zone, inherit);
+  transition: color 300ms;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: var(--fs-title);
@@ -1234,7 +1299,7 @@
 @keyframes energy-full {
   to {
     filter: brightness(1.35);
-    box-shadow: 0 0 40px var(--brand-gold);
+    box-shadow: 0 0 40px var(--zone, var(--brand-gold));
   }
 }
 
@@ -1270,7 +1335,10 @@
   border-radius: 18px;
   border: 2px solid rgb(255 255 255 / 0.18);
   background: rgb(255 255 255 / 0.05);
-  transition: transform 120ms ease-out, border-color 120ms, background 120ms;
+  transition:
+    transform 120ms ease-out,
+    border-color 120ms,
+    background 120ms;
 }
 
 .move-card.is-lit {
@@ -1324,6 +1392,7 @@
 
 .reduced-motion .energy-pop,
 .reduced-motion .energy-flash,
+.reduced-motion .energy-bolt,
 .reduced-motion .energy-gauge.is-full .energy-fill {
   animation: none;
 }
@@ -1337,4 +1406,28 @@
 /* Player chips start right of the energy gauge so they never overlap it. */
 .hud-energy .hud-players {
   padding-left: 190px;
+}
+
+/* Header lockup: event logo (when the profile has one) beside the product name. */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.brand-logo {
+  display: block;
+  height: 56px;
+  width: auto;
+}
+
+.hero-logo {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.hero-kicker {
+  margin: 0;
+  font-weight: 700;
 }

@@ -15,31 +15,33 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
-import { characterCatalogSchema, routineManifestSchema, type AnimationSegment, type SegmentName } from '@booth/contracts';
-import { generateClipTimeline, sampleClipTimeline, seededRandom, type DanceClip } from '@booth/choreography';
+import {
+  characterCatalogSchema,
+  routineManifestSchema,
+  type AnimationSegment,
+  type SegmentName,
+} from '@booth/contracts';
+import {
+  generateClipTimeline,
+  sampleClipTimeline,
+  seededRandom,
+  type DanceClip,
+} from '@booth/choreography';
 import { DIFFICULTY_PRESETS, moveWeights, restMatch } from '@booth/scoring';
 import { measureClipBeat } from './clip-beats';
 import {
   ClipPlayer,
   extractSegmentPose,
   fitHipsToCharacter,
-  retargetClips,
-  parseModel,
   validateBoneMap,
 } from '../apps/desktop/src/renderer/participant/scene/glb';
+import { assetsDir as assets, clipsFor, loadAssetModel } from './node-model';
 
-// FBX characters with embedded textures (e.g. Mixamo "Michelle") make three's
-// TextureLoader create an <img>. Node has no DOM; textures are irrelevant for
-// pose extraction, so a stub element lets the loader skip them.
-const g = globalThis as { document?: unknown };
-g.document ??= { createElementNS: () => ({ style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {} }) };
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const assets = path.join(root, 'assets');
 const args = process.argv.slice(2);
-const planFile = args.includes('--plan') ? path.resolve(args[args.indexOf('--plan') + 1]!) : path.join(assets, 'choreography/plan.json');
+const planFile = args.includes('--plan')
+  ? path.resolve(args[args.indexOf('--plan') + 1]!)
+  : path.join(assets, 'choreography/plan.json');
 const dryRun = args.includes('--dry-run');
 
 const planSchema = z.object({
@@ -48,16 +50,33 @@ const planSchema = z.object({
   countInBeats: z.number().int().min(0).default(4),
   judgeEveryBeats: z.number().int().min(1).default(2),
   /** Clips the random dances are made from: a clip name, or { clip, weight } (default weight 1). */
-  pool: z.array(z.string().or(z.object({ clip: z.string(), weight: z.number().positive().default(1) }))).min(2),
+  pool: z
+    .array(z.string().or(z.object({ clip: z.string(), weight: z.number().positive().default(1) })))
+    .min(2),
   /** Different dances per song; the booth picks one per session. */
   variations: z.number().int().min(1).max(32).default(16),
   /** Phrase lengths in beats to pick from. */
   phraseBeats: z.array(z.number().int().min(2)).min(1).default([8, 8, 16]),
   /** Manual beat for clips the measurement gets wrong: { clip: { beatSec, downbeatSec } }. */
-  beatOverrides: z.record(z.string(), z.object({ beatSec: z.number().positive(), downbeatSec: z.number().nonnegative(), loops: z.boolean().default(false) })).default({}),
+  beatOverrides: z
+    .record(
+      z.string(),
+      z.object({
+        beatSec: z.number().positive(),
+        downbeatSec: z.number().nonnegative(),
+        loops: z.boolean().default(false),
+      }),
+    )
+    .default({}),
   difficulty: z.record(z.string(), z.enum(['easy', 'normal', 'hard'])).default({}),
   /** Moves closer than this (mean angle, degrees) to the previous judged move are animation-only. */
   minMoveChangeDeg: z.number().nonnegative().default(12),
+  /**
+   * A judged pose must lift at least one upper arm this far from hanging
+   * straight down; lower poses (elbow pumps, arms at the sides) are
+   * animation-only, so bobbing on the spot without copying earns nothing.
+   */
+  minArmLiftDeg: z.number().min(0).max(90).default(40),
 });
 
 interface TrackMeta {
@@ -72,12 +91,10 @@ interface TrackMeta {
   license: { source: string; license: string; attribution: string; placeholder: boolean };
 }
 
-function bytesOf(rel: string): ArrayBuffer {
-  const b = readFileSync(path.join(assets, rel));
-  return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer;
-}
-
-function meanAngleDiffDeg(a: Partial<Record<SegmentName, [number, number]>>, b: Partial<Record<SegmentName, [number, number]>>): number {
+function meanAngleDiffDeg(
+  a: Partial<Record<SegmentName, [number, number]>>,
+  b: Partial<Record<SegmentName, [number, number]>>,
+): number {
   const keys = (Object.keys(a) as SegmentName[]).filter((k) => b[k]);
   if (keys.length === 0) return 180;
   let sum = 0;
@@ -90,24 +107,36 @@ function meanAngleDiffDeg(a: Partial<Record<SegmentName, [number, number]>>, b: 
 }
 
 const plan = planSchema.parse(JSON.parse(readFileSync(planFile, 'utf-8')));
-const catalog = characterCatalogSchema.parse(JSON.parse(readFileSync(path.join(assets, 'characters/catalog.json'), 'utf-8')));
+const catalog = characterCatalogSchema.parse(
+  JSON.parse(readFileSync(path.join(assets, 'characters/catalog.json'), 'utf-8')),
+);
 const character = catalog.characters.find((c) => c.id === plan.character);
 if (!character || character.kind !== 'glb' || !character.rig || !character.file) {
-  throw new Error(`plan character "${plan.character}" is not a rigged glb/fbx character in the catalog`);
+  throw new Error(
+    `plan character "${plan.character}" is not a rigged glb/fbx character in the catalog`,
+  );
 }
 const rig = character.rig;
-const model = await parseModel(bytesOf(character.file), character.file);
+const model = await loadAssetModel(character.file);
 const missing = validateBoneMap(model.scene, rig.boneMap);
 if (missing.length) throw new Error(`bone map refers to missing bones: ${missing.join(', ')}`);
-const extraClips = [];
-for (const f of plan.clipFiles) extraClips.push(...(await parseModel(bytesOf(f), f)).animations);
-const player = new ClipPlayer(model.scene, fitHipsToCharacter(model.scene, retargetClips(model.scene, [...model.animations, ...extraClips]), rig.clips.idle));
+const allClipFiles = [...new Set([...rig.clipFiles, ...plan.clipFiles])];
+const player = new ClipPlayer(
+  model.scene,
+  fitHipsToCharacter(
+    model.scene,
+    await clipsFor(model.scene, model.animations, allClipFiles),
+    rig.clips.idle,
+  ),
+);
 
 const poolEntries = plan.pool.map((p) => (typeof p === 'string' ? { clip: p, weight: 1 } : p));
 const needed = new Set([rig.clips.idle, ...poolEntries.map((p) => p.clip)]);
 const absent = [...needed].filter((c) => !player.has(c));
 if (absent.length) {
-  throw new Error(`clips not found: ${absent.join(', ')}. Available: ${Object.keys(player.durations).join(', ')}`);
+  throw new Error(
+    `clips not found: ${absent.join(', ')}. Available: ${Object.keys(player.durations).join(', ')}`,
+  );
 }
 
 // Each clip's own beat, measured from the dancer's bounce (or overridden in the plan).
@@ -115,14 +144,33 @@ const pool: DanceClip[] = poolEntries.map(({ clip, weight }) => {
   const durationSec = player.durations[clip]!;
   const o = plan.beatOverrides[clip];
   const m = o
-    ? { ...o, beats: Math.floor((durationSec - o.downbeatSec) / o.beatSec + 1e-6), confidence: Infinity }
+    ? {
+        ...o,
+        beats: Math.floor((durationSec - o.downbeatSec) / o.beatSec + 1e-6),
+        confidence: Infinity,
+      }
     : measureClipBeat(player, model.scene, clip);
-  console.info(`  ${clip.padEnd(20)} ${(60 / m.beatSec).toFixed(1)} bpm, step at ${m.downbeatSec.toFixed(2)} s, ${m.beats} beats${m.loops ? ', loops' : ''}${o ? ' (override)' : ''}`);
-  return { name: clip, durationSec, beatSec: m.beatSec, downbeatSec: m.downbeatSec, beats: m.beats, loops: m.loops, weight };
+  console.info(
+    `  ${clip.padEnd(20)} ${(60 / m.beatSec).toFixed(1)} bpm, step at ${m.downbeatSec.toFixed(2)} s, ${m.beats} beats${m.loops ? ', loops' : ''}${o ? ' (override)' : ''}`,
+  );
+  return {
+    name: clip,
+    durationSec,
+    beatSec: m.beatSec,
+    downbeatSec: m.downbeatSec,
+    beats: m.beats,
+    loops: m.loops,
+    weight,
+  };
 });
 
 /** Judged moves for one dance: every N beats, off the cross-fade instants; near-duplicate poses are animation-only. */
-function extractMoves(timeline: AnimationSegment[], at: (b: number) => number, beat: number, lastBeat: number) {
+function extractMoves(
+  timeline: AnimationSegment[],
+  at: (b: number) => number,
+  beat: number,
+  lastBeat: number,
+) {
   const moves = [];
   let lastJudged: Partial<Record<SegmentName, [number, number]>> | null = null;
   const poseAt = (t: number) => {
@@ -147,14 +195,32 @@ function extractMoves(timeline: AnimationSegment[], at: (b: number) => number, b
     const samples = sampleClipTimeline(timeline, t, player.durations);
     player.apply(samples);
     const pose = extractSegmentPose(model.scene, rig.boneMap);
-    const arms = (['leftUpperArm', 'leftForearm', 'rightUpperArm', 'rightForearm'] as const).filter((s) => s in pose).length;
+    const arms = (['leftUpperArm', 'leftForearm', 'rightUpperArm', 'rightForearm'] as const).filter(
+      (s) => s in pose,
+    ).length;
     const change = lastJudged ? meanAngleDiffDeg(pose, lastJudged) : 180;
     // Poses that look like standing still are never judged (the scorer skips them
     // too); checked at every difficulty so the count is the same whichever is chosen.
-    const restLike = Object.values(DIFFICULTY_PRESETS).some((c) => restMatch(pose, REQUIRED_GROUPS, c, moveWeights(pose, REQUIRED_GROUPS, c)) >= c.maxRestMatch);
-    const judged = arms >= 3 && change >= plan.minMoveChangeDeg && !restLike;
+    const restLike = Object.values(DIFFICULTY_PRESETS).some(
+      (c) =>
+        restMatch(pose, REQUIRED_GROUPS, c, moveWeights(pose, REQUIRED_GROUPS, c)) >=
+        c.maxRestMatch,
+    );
+    const lift = Math.max(
+      ...(['leftUpperArm', 'rightUpperArm'] as const).map((sg) =>
+        pose[sg] ? (Math.acos(Math.max(-1, Math.min(1, -pose[sg]![1]))) * 180) / Math.PI : 0,
+      ),
+    );
+    const judged =
+      arms >= 3 && change >= plan.minMoveChangeDeg && !restLike && lift >= plan.minArmLiftDeg;
     if (judged) lastJudged = pose;
-    moves.push({ timeSec: +t.toFixed(4), label: samples[samples.length - 1]!.clip, judged, pose, change });
+    moves.push({
+      timeSec: +t.toFixed(4),
+      label: samples[samples.length - 1]!.clip,
+      judged,
+      pose,
+      change,
+    });
   }
   return moves;
 }
@@ -174,7 +240,9 @@ function trimJudged(moves: ReturnType<typeof extractMoves>, target: number) {
 const REQUIRED_GROUPS = ['arms', 'torso'] as const;
 /** Half the window over which a judged pose must be held (matches the scorer's sustainSec). */
 const HOLD_SEC = 0.15;
-const tracks = JSON.parse(readFileSync(path.join(assets, 'audio/tracks.json'), 'utf-8')) as TrackMeta[];
+const tracks = JSON.parse(
+  readFileSync(path.join(assets, 'audio/tracks.json'), 'utf-8'),
+) as TrackMeta[];
 const usedClipFiles = plan.clipFiles;
 for (const track of tracks) {
   const beat = 60 / track.bpm;
@@ -187,9 +255,19 @@ for (const track of tracks) {
   const candidates = [];
   for (let v = 0; v < plan.variations * 2; v++) {
     const segments = generateClipTimeline(
-      { bpm: track.bpm, firstBeatSec: track.firstBeatSec, durationSec: track.durationSec, beats: track.beats },
+      {
+        bpm: track.bpm,
+        firstBeatSec: track.firstBeatSec,
+        durationSec: track.durationSec,
+        beats: track.beats,
+      },
       pool,
-      { idleClip: rig.clips.idle, countInBeats: plan.countInBeats, phraseBeats: plan.phraseBeats, outroBeats: 2 },
+      {
+        idleClip: rig.clips.idle,
+        countInBeats: plan.countInBeats,
+        phraseBeats: plan.phraseBeats,
+        outroBeats: 2,
+      },
       seededRandom(songSeed + v * 7919),
     );
     const moves = extractMoves(segments, at, beat, lastBeat);
@@ -197,7 +275,12 @@ for (const track of tracks) {
   }
   const kept = candidates.sort((a, b) => b.judged - a.judged).slice(0, plan.variations);
   const target = Math.min(...kept.map((d) => d.judged));
-  const dances = kept.map((d) => ({ segments: d.segments, moves: trimJudged(d.moves, target) }));
+  const variety = (d: { moves: { label: string; judged: boolean }[] }) =>
+    new Set(d.moves.filter((m) => m.judged).map((m) => m.label)).size;
+  // The main dance (shown first, used for the demo) is the one with the widest mix of judged moves.
+  const dances = kept
+    .map((d) => ({ segments: d.segments, moves: trimJudged(d.moves, target) }))
+    .sort((a, b) => variety(b) - variety(a));
   const timeline = dances[0]!.segments;
   const moves = dances[0]!.moves;
 
@@ -208,7 +291,12 @@ for (const track of tracks) {
     title: track.title,
     subtitle: track.artist,
     audio: { file: track.file, offsetMs: 0 },
-    animation: { kind: 'glb-timeline', character: character.id, clipFiles: usedClipFiles, segments: timeline },
+    animation: {
+      kind: 'glb-timeline',
+      character: character.id,
+      clipFiles: usedClipFiles,
+      segments: timeline,
+    },
     durationSec: track.durationSec,
     bpm: track.bpm,
     firstBeatSec: track.firstBeatSec,
@@ -230,12 +318,20 @@ for (const track of tracks) {
       },
     },
     integrity: {
-      [track.file]: createHash('sha256').update(readFileSync(path.join(assets, track.file))).digest('hex'),
+      [track.file]: createHash('sha256')
+        .update(readFileSync(path.join(assets, track.file)))
+        .digest('hex'),
     },
   };
   routineManifestSchema.parse(draft);
   const judged = dances.map((d) => d.moves.filter((m) => m.judged).length);
-  console.info(`${track.id}: ${dances.length} dances, ${Math.min(...judged)}-${Math.max(...judged)} judged moves each${dryRun ? ' (dry run)' : ''}`);
-  if (!dryRun) writeFileSync(path.join(assets, 'routines', `${track.id}.json`), JSON.stringify(draft, null, 1) + '\n');
+  console.info(
+    `${track.id}: ${dances.length} dances, ${Math.min(...judged)}-${Math.max(...judged)} judged moves each${dryRun ? ' (dry run)' : ''}`,
+  );
+  if (!dryRun)
+    writeFileSync(
+      path.join(assets, 'routines', `${track.id}.json`),
+      JSON.stringify(draft, null, 1) + '\n',
+    );
 }
 player.dispose();

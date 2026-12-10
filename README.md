@@ -16,8 +16,7 @@ Event content is data, not code: the FUZE branding is an event profile
 [docs/custom-music.md](docs/custom-music.md).
 
 > **Status:** feature-complete for a first event. Not yet validated with real
-> players at booth distance or on the final booth PC; see
-> [docs/progress.md](docs/progress.md) for what is verified.
+> players at booth distance or on the final booth PC.
 
 ## Quick start (Windows)
 
@@ -53,24 +52,24 @@ Full steps, signing and booth-PC setup: [docs/release-checklist.md](docs/release
 
 ## Scripts
 
-| Script | What it does |
-| --- | --- |
-| `pnpm dev` | Electron Forge dev mode (Vite dev servers, hot reload) |
-| `pnpm dev:clean` | Clears Vite caches, then `pnpm dev` |
-| `pnpm check` | typecheck + lint + tests + content validation |
-| `pnpm typecheck` / `lint` / `test` | The parts of `check` on their own |
-| `pnpm format` / `format:check` | Prettier |
-| `pnpm content:validate` | Validates profiles, routines, characters, fixtures, models (same loader as the app) |
-| `pnpm test:e2e` | Builds the production bundle, then Playwright E2E against Electron in replay mode |
-| `pnpm build` | `electron-forge package` → `apps/desktop/out/FUZE Power Stage-win32-x64/` |
-| `pnpm make:win` | Squirrel installer + zip for Windows |
-| `pnpm setup:assets` | `assets:wasm` + `assets:models` |
-| `pnpm assets:music` | Cuts beat-aligned excerpts of the songs in `assets/audio/music.json` |
-| `pnpm assets:routines` | Builds each song's routine (16 random on-beat dances + their scoring moves) from `assets/choreography/plan.json` |
-| `pnpm assets:songs` | `assets:music` + `assets:routines` + `assets:dev-content`: rebuild every song, routine and test fixture after changing music or dances |
-| `pnpm assets:portraits` | Renders character-select portraits from the 3D characters |
-| `pnpm assets:prune` | Deletes characters, clips, songs, routines and fixtures nothing uses (`--dry-run` to list) |
-| `pnpm assets:dev-audio` / `assets:dev-content` | Regenerate the test track / dev routine + synthetic fixtures |
+| Script                                         | What it does                                                                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                     | Electron Forge dev mode (Vite dev servers, hot reload)                                                                                 |
+| `pnpm dev:clean`                               | Clears Vite caches, then `pnpm dev`                                                                                                    |
+| `pnpm check`                                   | typecheck + lint + tests + content validation                                                                                          |
+| `pnpm typecheck` / `lint` / `test`             | The parts of `check` on their own                                                                                                      |
+| `pnpm format` / `format:check`                 | Prettier                                                                                                                               |
+| `pnpm content:validate`                        | Validates profiles, routines, characters, fixtures, models (same loader as the app)                                                    |
+| `pnpm test:e2e`                                | Builds the production bundle, then Playwright E2E against Electron in replay mode                                                      |
+| `pnpm build`                                   | `electron-forge package` → `apps/desktop/out/FUZE Power Stage-win32-x64/`                                                              |
+| `pnpm make:win`                                | Squirrel installer + zip for Windows                                                                                                   |
+| `pnpm setup:assets`                            | `assets:wasm` + `assets:models`                                                                                                        |
+| `pnpm assets:music`                            | Cuts beat-aligned excerpts of the songs in `assets/audio/music.json`                                                                   |
+| `pnpm assets:routines`                         | Builds each song's routine (16 random on-beat dances + their scoring moves) from `assets/choreography/plan.json`                       |
+| `pnpm assets:songs`                            | `assets:music` + `assets:routines` + `assets:dev-content`: rebuild every song, routine and test fixture after changing music or dances |
+| `pnpm assets:portraits`                        | Renders character-select portraits from the 3D characters                                                                              |
+| `pnpm assets:prune`                            | Deletes characters, clips, songs, routines and fixtures nothing uses (`--dry-run` to list)                                             |
+| `pnpm assets:dev-audio` / `assets:dev-content` | Regenerate the test track / dev routine + synthetic fixtures                                                                           |
 
 Hardware-dependent E2E: `BOOTH_E2E_WEBCAM=1 pnpm --filter @booth/desktop exec playwright test e2e/webcam-smoke.spec.ts`.
 Screenshots: `BOOTH_E2E_SCREENSHOTS=1 ... e2e/screenshots.spec.ts` (writes `docs/screenshots/`).
@@ -118,4 +117,3 @@ scripts/               asset/content tooling
 - [Asset and font licences](docs/asset-licenses.md)
 - [UI design guide](docs/ui-design-guide.md) and [visual QA checklist](docs/visual-qa-checklist.md)
 - [Architecture](docs/architecture.md) and [decision log](docs/decisions/)
-- [Progress log](docs/progress.md)

@@ -31,6 +31,7 @@
     "assets:routines": "tsx scripts/build-routines.ts",
     "assets:songs": "pnpm assets:music && pnpm assets:routines && pnpm assets:dev-content",
     "assets:portraits": "electron scripts/portraits/main.cjs",
+    "assets:characters": "tsx scripts/install-cc-characters.ts",
     "assets:prune": "node scripts/prune-assets.mjs"
   },
   "devDependencies": {

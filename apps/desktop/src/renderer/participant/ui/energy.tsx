@@ -7,6 +7,35 @@ type Pose = Partial<Record<SegmentName, readonly [number, number]>>;
 const MILESTONES = [25, 50, 75];
 
 /**
+ * Reading-bar zones of the meter, bottom to top: each quarter of the tube has
+ * its own colour, so how far it has filled is clear at a glance.
+ */
+export const ENERGY_ZONES = [
+  { from: 0, color: '#ff2d55' }, // red: just started
+  { from: 25, color: '#ff8a00' }, // orange
+  { from: 50, color: '#ffd60a' }, // yellow: charging (bolt appears)
+  { from: 75, color: '#2be07a' }, // green: nearly full / powered
+] as const;
+
+/** Colour of the zone the meter has reached. */
+export function zoneColor(percent: number): string {
+  let c: string = ENERGY_ZONES[0].color;
+  for (const z of ENERGY_ZONES) if (percent >= z.from) c = z.color;
+  return c;
+}
+
+/** The charging bolt shows from the middle of the tube up to the top. */
+export const BOLT_FROM_PERCENT = 50;
+
+function Bolt() {
+  return (
+    <svg className="energy-bolt-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M13.5 2 4.5 13.5h6L9.5 22l9-11.5h-6z" />
+    </svg>
+  );
+}
+
+/**
  * The FUZE energy meter: a tall gauge that fills as players copy the moves.
  * Each charging move pulses it and floats "+n%"; milestones light up at
  * 25/50/75 %, and at 100 % it reads "Stage powered".
@@ -26,11 +55,29 @@ export function EnergyGauge({ view, label }: { view: EnergyView | null; label: s
     return () => window.clearTimeout(t);
   }, [view?.lastGain]);
   const full = !!view?.full;
+  const zone = zoneColor(percent);
+  const charging = percent >= BOLT_FROM_PERCENT;
   return (
-    <div className={`energy-gauge ${full ? 'is-full' : ''}`} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+    <div
+      className={`energy-gauge ${full ? 'is-full' : ''}`}
+      role="meter"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={percent}
+      style={{ ['--zone' as string]: zone }}
+    >
       <span className="energy-label">{label}</span>
       <div className="energy-tube">
-        <div className="energy-fill" style={{ height: `${percent}%` }} />
+        <div className="energy-fill" style={{ height: `${percent}%` }}>
+          {/* Full-height colour bands, revealed from the bottom as the fill rises. */}
+          <div className="energy-bands" />
+        </div>
+        {charging && (
+          <span className="energy-bolt" style={{ bottom: `calc(${Math.min(100, percent)}% - 34px)` }}>
+            <Bolt />
+          </span>
+        )}
         {view?.lastGain && <span key={view.lastGain.seq} className="energy-flash" />}
         {MILESTONES.map((m) => (
           <span key={m} className={`energy-tick ${percent >= m ? 'is-on' : ''}`} style={{ bottom: `${m}%` }} />

@@ -189,6 +189,9 @@ export function Stage(props: StageProps) {
           colors={fuzeColors}
           title={props.profile.eventName}
           displayFont={props.profile.fonts.display.family}
+          logoUrl={props.profile.logo ? `${props.assetBaseUrl}${props.profile.logo}` : undefined}
+          sponsorUrl={props.profile.sponsor ? `${props.assetBaseUrl}${props.profile.sponsor.logo}` : undefined}
+          sponsorLabel={props.profile.sponsor?.label}
         />
       ) : (
         <BrandHall

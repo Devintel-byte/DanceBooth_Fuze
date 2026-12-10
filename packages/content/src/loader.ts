@@ -160,7 +160,7 @@ export function loadContent(assetsRoot: string, opts: { verifyIntegrity?: boolea
         issues.push({ file: `profiles/${p.id}`, message: `enabled character unavailable: ${id}` });
       }
     }
-    for (const ref of [p.logo, p.fonts.display.file, p.fonts.body.file]) {
+    for (const ref of [p.logo, p.sponsor?.logo, p.menuMusic?.file, p.fonts.display.file, p.fonts.body.file]) {
       if (!ref) continue;
       const abs = resolveAssetPath(assetsRoot, ref);
       if (!abs || !existsSync(abs)) issues.push({ file: `profiles/${p.id}`, message: `missing asset: ${ref}` });

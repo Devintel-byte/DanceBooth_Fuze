@@ -59,26 +59,79 @@ const FEEDBACK_TEXT: Record<string, string> = {
   'no-read': 'Stay in view',
 };
 
-export function BrandHeader({ profile, assetBaseUrl, snap }: { profile: EventProfile; assetBaseUrl: string; snap: UiSnapshot }) {
+export function BrandHeader({
+  profile,
+  assetBaseUrl,
+  snap,
+  onToggleMusic,
+}: {
+  profile: EventProfile;
+  assetBaseUrl: string;
+  snap: UiSnapshot;
+  onToggleMusic?: () => void;
+}) {
   const hidden = ['COUNTDOWN', 'PLAYING'].includes(snap.state);
+  // On the start screen the big hero logo is the brand; the header keeps only the wordmark.
+  const heroLogo = snap.state === 'ATTRACT' && !!profile.hero && !!profile.logo;
   return (
     <header className={`brand-header ${hidden ? 'is-hidden' : ''}`}>
-      <Wordmark name={profile.productName} accent={profile.productNameAccent} />
-      {/* Reserved brand-logo slot: shows an approved logo only when the profile supplies one. */}
-      <span className="logo-slot" aria-hidden={!profile.logo}>
-        {profile.logo && <img src={`${assetBaseUrl}${profile.logo}`} alt={`${profile.eventName} logo`} draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />}
+      <span className="brand-lockup">
+        {profile.logo && !heroLogo && (
+          <img className="brand-logo" src={`${assetBaseUrl}${profile.logo}`} alt={`${profile.eventName} logo`} draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />
+        )}
+        <Wordmark name={profile.productName} accent={profile.productNameAccent} />
       </span>
+      {snap.menuMusic?.available && onToggleMusic && !hidden && snap.state !== 'PAUSED' && <MusicToggle muted={snap.menuMusic.muted} onToggle={onToggleMusic} />}
     </header>
   );
 }
 
-export function AttractScreen({ profile, snap, onStart }: { profile: EventProfile; snap: UiSnapshot; onStart: () => void }) {
+/** Speaker button for the menu music (also the M key). */
+export function MusicToggle({ muted, onToggle }: { muted: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`music-toggle ${muted ? 'is-muted' : ''}`}
+      onClick={onToggle}
+      aria-pressed={!muted}
+      aria-label={muted ? 'Turn music on' : 'Turn music off'}
+      title={muted ? 'Music off (M)' : 'Music on (M)'}
+    >
+      <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
+        {muted ? (
+          <path d="M15.5 9.5l5 5m0-5l-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+        ) : (
+          <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" stroke="currentColor" strokeWidth="2" strokeLinecap="round" fill="none" />
+        )}
+      </svg>
+    </button>
+  );
+}
+
+/** "Powered by" sponsor strip (start, mode and results screens). */
+export function SponsorBar({ profile, assetBaseUrl }: { profile: EventProfile; assetBaseUrl: string }) {
+  const s = profile.sponsor;
+  if (!s) return null;
+  return (
+    <div className="sponsor-bar">
+      {s.label && <span className="sponsor-label">{s.label}</span>}
+      <img src={`${assetBaseUrl}${s.logo}`} alt={s.name} draggable={false} onError={(e) => (e.currentTarget.style.display = 'none')} />
+    </div>
+  );
+}
+
+export function AttractScreen({ profile, assetBaseUrl = '', snap, onStart }: { profile: EventProfile; assetBaseUrl?: string; snap: UiSnapshot; onStart: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => ref.current?.focus(), []);
+  const hero = profile.hero;
   return (
-    <section className="attract panel-light">
+    <section className={`attract panel-light ${hero ? 'has-hero' : ''}`}>
       <div className="sunray" aria-hidden="true" />
-      <h1 className="hero-title">{profile.experience === 'energy' ? `Power up the ${profile.eventName} stage.` : 'Feel the beat.'}</h1>
+      {hero && profile.logo && <img className="hero-logo" src={`${assetBaseUrl}${profile.logo}`} alt={profile.eventName} draggable={false} />}
+      {hero?.kicker && <p className="hero-kicker">{hero.kicker}</p>}
+      <h1 className="hero-title">{hero ? hero.title : profile.experience === 'energy' ? `Power up the ${profile.eventName} stage.` : 'Feel the beat.'}</h1>
+      {hero && profile.experience === 'energy' && <p className="hero-sub">Power up the {profile.eventName} stage.</p>}
       <p className="lead">{profile.tagline || 'Step in. Pick your dancer. Make your move.'}</p>
       <PrimaryButton ref={ref} icon={<PlayIcon />} onClick={onStart}>
         Start dancing

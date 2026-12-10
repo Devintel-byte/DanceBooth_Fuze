@@ -20,8 +20,10 @@ import type { QualityPreset } from '@booth/contracts';
  * scale particle and beam counts; reduced motion freezes sweeps and drops
  * the strobe.
  *
- * Branding is the event name drawn as text on the screen and the event
- * colours; no logo is placed in the scene.
+ * Branding: the event logo on the LED wall (the event name as text when
+ * there is no logo), the sponsor on the two side flags, and the event
+ * colours. A crowd silhouette in front of the stage raises its hands as the
+ * meter climbs.
  */
 export interface FuzeColors {
   primary: string;
@@ -41,9 +43,14 @@ export interface FuzeStageProps {
   /** Meter level, 0..1. */
   energy: () => number;
   colors: FuzeColors;
-  /** Text shown on the LED screen (the event name). */
+  /** Text shown on the LED screen when there is no logo (the event name). */
   title: string;
   displayFont: string;
+  /** Event logo for the LED wall (light artwork on transparent). */
+  logoUrl?: string;
+  /** Sponsor logo and label for the side flags. */
+  sponsorUrl?: string;
+  sponsorLabel?: string;
 }
 
 /** Thresholds of the power levels. */
@@ -109,21 +116,159 @@ function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingCo
   return [c, c.getContext('2d')!];
 }
 
-/** The event name, white on transparent, for the LED screen. */
+/** The event name, white on transparent, for the LED screen (shrunk to fit long names). */
 function wordmark(title: string, font: string): THREE.CanvasTexture {
   const [c, g] = makeCanvas(2048, 716);
+  const text = title.toUpperCase();
   g.fillStyle = '#fff';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
+  const fontAt = (px: number) => `800 ${px}px "${font}", system-ui, sans-serif`;
   let size = 250;
-  g.font = `800 ${size}px "${font}", system-ui, sans-serif`;
-  const w = g.measureText(title).width;
-  if (w > 1300) size = Math.floor((size * 1300) / w);
-  g.font = `800 ${size}px "${font}", system-ui, sans-serif`;
-  g.fillText(title.toUpperCase(), 1024, 380);
+  g.font = fontAt(size);
+  const w = g.measureText(text).width;
+  // Keep a margin either side of the screen (1700 of 2048 px).
+  if (w > 1700) size = Math.max(60, Math.floor((size * 1700) / w));
+  g.font = fontAt(size);
+  g.fillText(text, 1024, 380, 1800);
   const t = canvasTex(c);
   t.colorSpace = THREE.NoColorSpace;
   return t;
+}
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`image failed: ${url}`));
+    img.src = url;
+  });
+}
+
+/** Draws `img` centred in the box (x, y, w, h), keeping its aspect ratio. */
+function drawFit(g: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number): number {
+  const s = Math.min(w / img.naturalWidth, h / img.naturalHeight);
+  const dw = img.naturalWidth * s;
+  const dh = img.naturalHeight * s;
+  g.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  return dh;
+}
+
+/**
+ * The LED wall mark: the event logo (alpha used as the mask), or the event
+ * name until the logo loads / when there is none.
+ */
+function logoMark(title: string, font: string, logoUrl?: string): THREE.CanvasTexture {
+  const t = wordmark(title, font);
+  if (!logoUrl) return t;
+  loadImage(logoUrl)
+    .then((img) => {
+      const c = t.image as HTMLCanvasElement;
+      const g = c.getContext('2d')!;
+      g.clearRect(0, 0, c.width, c.height);
+      drawFit(g, img, 260, 110, c.width - 520, c.height - 220);
+      t.needsUpdate = true;
+    })
+    .catch(() => undefined); // keep the event name
+  return t;
+}
+
+/** A side flag: event logo, "Powered by" and the sponsor logo on deep blue. */
+function sponsorFlag(colors: FuzeColors, font: string, label: string, sponsorUrl?: string, logoUrl?: string): THREE.CanvasTexture {
+  const [c, g] = makeCanvas(512, 1280);
+  const paint = (logo?: HTMLImageElement, sponsor?: HTMLImageElement) => {
+    const bg = g.createLinearGradient(0, 0, 0, 1280);
+    bg.addColorStop(0, colors.primaryDark);
+    bg.addColorStop(0.55, colors.panel);
+    bg.addColorStop(1, colors.background);
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 512, 1280);
+    // Diagonal light streaks.
+    g.save();
+    g.globalAlpha = 0.16;
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 6;
+    for (let i = -6; i < 12; i++) {
+      g.beginPath();
+      g.moveTo(i * 90, 1280);
+      g.lineTo(i * 90 + 700, 0);
+      g.stroke();
+    }
+    g.restore();
+    g.fillStyle = colors.energy;
+    g.fillRect(0, 0, 512, 14);
+    g.fillRect(0, 1266, 512, 14);
+    // Sponsor in the upper half (the part always in view), event logo low on the flag.
+    g.fillStyle = '#ffffff';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `700 46px "${font}", system-ui, sans-serif`;
+    if (sponsor) {
+      if (label) g.fillText(label.toUpperCase(), 256, 380);
+      drawFit(g, sponsor, 36, 430, 440, 300);
+    }
+    if (logo) drawFit(g, logo, 60, 900, 392, 230);
+  };
+  paint();
+  const t = canvasTex(c);
+  Promise.all([logoUrl ? loadImage(logoUrl).catch(() => undefined) : undefined, sponsorUrl ? loadImage(sponsorUrl).catch(() => undefined) : undefined]).then(([l, sp]) => {
+    paint(l, sp);
+    t.needsUpdate = true;
+  });
+  return t;
+}
+
+/** Concentric rings for the lit dance pad under the dancers (white on transparent). */
+function padRings(): THREE.CanvasTexture {
+  const [c, g] = makeCanvas(512, 512);
+  g.strokeStyle = '#fff';
+  for (const [r, w, a] of [
+    [250, 8, 1],
+    [226, 2, 0.6],
+    [180, 3, 0.45],
+    [130, 2, 0.35],
+  ] as const) {
+    g.globalAlpha = a;
+    g.lineWidth = w;
+    g.beginPath();
+    g.arc(256, 256, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+  // Tick marks around the outer ring.
+  g.globalAlpha = 0.7;
+  g.lineWidth = 4;
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    g.beginPath();
+    g.moveTo(256 + Math.cos(a) * 232, 256 + Math.sin(a) * 232);
+    g.lineTo(256 + Math.cos(a) * 244, 256 + Math.sin(a) * 244);
+    g.stroke();
+  }
+  const r = g.createRadialGradient(256, 256, 0, 256, 256, 250);
+  r.addColorStop(0, 'rgba(255,255,255,0.22)');
+  r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.globalAlpha = 1;
+  g.fillStyle = r;
+  g.fillRect(0, 0, 512, 512);
+  return canvasTex(c);
+}
+
+/** Vertical light streaks for the back wall (white on black, additive). */
+function wallStreaks(): THREE.CanvasTexture {
+  const [c, g] = makeCanvas(1024, 256);
+  g.fillStyle = '#000';
+  g.fillRect(0, 0, 1024, 256);
+  for (let i = 0; i < 46; i++) {
+    const x = (i * 1024) / 46 + ((i * 37) % 11);
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0, 'rgba(255,255,255,0)');
+    gr.addColorStop(0.5, `rgba(255,255,255,${0.35 + ((i * 13) % 7) / 12})`);
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(x, 0, i % 3 ? 2 : 4, 256);
+  }
+  return canvasTex(c);
 }
 
 /** LED floor tiles: thin bright grid lines on black (used as an emissive map). */
@@ -209,8 +354,8 @@ void main() {
 }
 `;
 
-function LedScreen({ live, colors, title, font }: { live: Live; colors: FuzeColors; title: string; font: string }) {
-  const mark = useMemo(() => wordmark(title, font), [title, font]);
+function LedScreen({ live, colors, title, font, logoUrl }: { live: Live; colors: FuzeColors; title: string; font: string; logoUrl?: string }) {
+  const mark = useMemo(() => logoMark(title, font, logoUrl), [title, font, logoUrl]);
   const mat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -277,8 +422,7 @@ function GlowStrip({ live, tier, color, pos, size, base = 0.08 }: { live: Live; 
 }
 
 /** Power towers either side of the stage: they fill with the meter. */
-function PowerTower({ live, x, colors }: { live: Live; x: number; colors: FuzeColors }) {
-  const H = 4.2;
+function PowerTower({ live, x, z = -1.6, colors, H = 4.2, w = 0.5 }: { live: Live; x: number; z?: number; colors: FuzeColors; H?: number; w?: number }) {
   const fill = useRef<THREE.Mesh>(null);
   const fillMat = useMemo(() => new THREE.MeshBasicMaterial({ color: colors.energy, toneMapped: false }), [colors.energy]);
   const capMat = useMemo(() => additive(colors.energyLight, 0), [colors.energyLight]);
@@ -293,22 +437,22 @@ function PowerTower({ live, x, colors }: { live: Live; x: number; colors: FuzeCo
     capMat.opacity = live.tiers[3] * (0.4 + 0.6 * live.pulse);
   });
   return (
-    <group position={[x, 0, -1.6]}>
+    <group position={[x, 0, z]}>
       <mesh position={[0, H / 2, 0]}>
-        <boxGeometry args={[0.5, H + 0.1, 0.5]} />
+        <boxGeometry args={[w, H + 0.1, w]} />
         <meshStandardMaterial color="#0b0c14" roughness={0.5} metalness={0.5} transparent opacity={0.9} />
       </mesh>
-      <mesh ref={fill} position={[0, 0, 0.26]} material={fillMat}>
-        <boxGeometry args={[0.32, H, 0.02]} />
+      <mesh ref={fill} position={[0, 0, w / 2 + 0.01]} material={fillMat}>
+        <boxGeometry args={[w * 0.64, H, 0.02]} />
       </mesh>
       {[0.25, 0.5, 0.75].map((m) => (
-        <mesh key={m} position={[0, H * m, 0.275]}>
-          <boxGeometry args={[0.42, 0.025, 0.01]} />
+        <mesh key={m} position={[0, H * m, w / 2 + 0.025]}>
+          <boxGeometry args={[w * 0.84, 0.025, 0.01]} />
           <meshBasicMaterial color="#ffffff" transparent opacity={0.35} toneMapped={false} />
         </mesh>
       ))}
-      <mesh position={[0, H + 0.3, 0]} material={capMat}>
-        <sphereGeometry args={[0.28, 16, 12]} />
+      <mesh position={[0, H + w * 0.6, 0]} material={capMat}>
+        <sphereGeometry args={[w * 0.56, 16, 12]} />
       </mesh>
     </group>
   );
@@ -604,6 +748,144 @@ function Sparks({ live, colors, perFountain }: { live: Live; colors: FuzeColors;
   return <points ref={pts} geometry={geo} material={mat} frustumCulled={false} visible={false} />;
 }
 
+// ---------------------------------------------------------------- festival dressing
+
+/** Sponsor flags either side of the LED wall; they brighten with the meter. */
+function SideFlag({ live, x, tex }: { live: Live; x: number; tex: THREE.Texture }) {
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: '#9aa4c4' }), [tex]);
+  useEffect(() => () => mat.dispose(), [mat]);
+  const dim = useMemo(() => new THREE.Color('#8a93b4'), []);
+  const white = useMemo(() => new THREE.Color('#ffffff'), []);
+  useFrame(() => {
+    mat.color.copy(dim).lerp(white, Math.min(1, 0.35 + live.level * 0.8 + live.tiers[3] * live.pulse * 0.2));
+  });
+  return (
+    <group position={[x, 2.2, -2.85]} rotation-y={x < 0 ? 0.22 : -0.22}>
+      <mesh position={[0, 0, -0.04]}>
+        <boxGeometry args={[1.42, 3.44, 0.06]} />
+        <meshStandardMaterial color="#05070f" roughness={0.6} metalness={0.4} />
+      </mesh>
+      <mesh material={mat}>
+        <planeGeometry args={[1.3, 3.3]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The lit dance pad under the dancers: rings that glow and pulse with the power level. */
+function DancePad({ live, colors, layout }: { live: Live; colors: FuzeColors; layout: 'solo' | 'duo' }) {
+  const tex = useMemo(() => padRings(), []);
+  const mat = useMemo(() => additive(colors.primary, 0.2, tex), [colors.primary, tex]);
+  const ring = useRef<THREE.Mesh>(null);
+  useEffect(() => () => {
+    mat.dispose();
+    tex.dispose();
+  }, [mat, tex]);
+  const a = useMemo(() => new THREE.Color(colors.primary), [colors.primary]);
+  const b = useMemo(() => new THREE.Color(colors.energy), [colors.energy]);
+  useFrame(() => {
+    mat.opacity = 0.18 + live.tiers[0] * 0.3 + live.tiers[1] * live.pulse * 0.25 + live.tiers[3] * 0.2;
+    mat.color.copy(a).lerp(b, Math.min(1, live.level));
+    if (ring.current) ring.current.rotation.z = live.t * (0.05 + live.tiers[3] * 0.25);
+  });
+  const r = layout === 'duo' ? 3.0 : 2.3;
+  return (
+    <mesh ref={ring} rotation-x={-Math.PI / 2} position={[0, 0.006, 0.2]} material={mat} scale={[r, r, r]}>
+      <circleGeometry args={[1, 64]} />
+    </mesh>
+  );
+}
+
+/** Light streaks on the back wall, either side of the LED screen. */
+function BackWall({ live, colors }: { live: Live; colors: FuzeColors }) {
+  const tex = useMemo(() => wallStreaks(), []);
+  const mat = useMemo(() => additive(colors.primary, 0.1, tex), [colors.primary, tex]);
+  useEffect(() => () => {
+    mat.dispose();
+    tex.dispose();
+  }, [mat, tex]);
+  useFrame(() => {
+    tex.offset.x = live.tiers[2] > 0.01 ? live.t * 0.01 : 0;
+    mat.opacity = 0.1 + live.tiers[0] * 0.2 + live.tiers[3] * live.pulse * 0.25;
+  });
+  return (
+    <mesh position={[0, 2.6, -3.36]} material={mat}>
+      <planeGeometry args={[18, 6.5]} />
+    </mesh>
+  );
+}
+
+/**
+ * The crowd in front of the stage, as dark silhouettes along the bottom of
+ * the picture (heads below the dancers' feet). Heads bob on the beat from
+ * 50 %, hands go up at 75 % and wave at 100 %.
+ */
+function Crowd({ live, reducedMotion }: { live: Live; reducedMotion: boolean }) {
+  const people = useMemo(() => {
+    const out: { x: number; z: number; h: number; ph: number; arms: number }[] = [];
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (const [z, y0, n] of [
+      [3.5, -0.1, 19],
+      [3.9, -0.07, 16],
+    ] as const) {
+      for (let i = 0; i < n; i++) {
+        const x = -2.5 + (5.0 * (i + 0.5)) / n + (rnd() - 0.5) * 0.14;
+        out.push({ x, z, h: y0 + (rnd() - 0.5) * 0.06, ph: rnd() * 6.28, arms: rnd() < 0.7 ? 2 : 1 });
+      }
+    }
+    return out;
+  }, []);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: '#01030d', fog: false }), []);
+  const bodyGeo = useMemo(() => new THREE.CapsuleGeometry(0.16, 0.22, 4, 10), []);
+  const headGeo = useMemo(() => new THREE.SphereGeometry(0.105, 14, 10), []);
+  const armGeo = useMemo(() => {
+    const g = new THREE.CapsuleGeometry(0.04, 0.34, 3, 6);
+    g.translate(0, 0.21, 0);
+    return g;
+  }, []);
+  useEffect(() => () => {
+    mat.dispose();
+    bodyGeo.dispose();
+    headGeo.dispose();
+    armGeo.dispose();
+  }, [mat, bodyGeo, headGeo, armGeo]);
+  const groups = useRef<(THREE.Group | null)[]>([]);
+  useFrame(() => {
+    const bob = live.tiers[1];
+    const up = live.tiers[2];
+    const full = live.tiers[3];
+    groups.current.forEach((g, i) => {
+      if (!g) return;
+      const q = people[i]!;
+      const beat = reducedMotion ? 0 : live.pulse;
+      g.position.y = q.h + bob * beat * 0.035 * (i % 2 ? 1 : 0.7) + full * beat * 0.02;
+      // children: body, head, arm L, arm R
+      for (let k = 2; k < g.children.length; k++) {
+        const arm = g.children[k]!;
+        const side = k === 2 ? 1 : -1;
+        const wave = reducedMotion ? 0 : Math.sin(live.t * 3 + q.ph + k) * 0.25 * full;
+        const raise = Math.min(1, up * (q.arms === 2 || k === 2 ? 1 : 0.2));
+        // Down by the side (z ~ 2.9 rad) to straight up (~0.25 rad).
+        arm.rotation.z = side * (2.85 - raise * 2.55 + wave);
+        arm.visible = raise > 0.05;
+      }
+    });
+  });
+  return (
+    <group>
+      {people.map((q, i) => (
+        <group key={i} position={[q.x, q.h, q.z]} scale={0.62} ref={(g) => { groups.current[i] = g; }}>
+          <mesh geometry={bodyGeo} material={mat} position={[0, 0.16, 0]} />
+          <mesh geometry={headGeo} material={mat} position={[0, 0.5, 0]} />
+          <mesh geometry={armGeo} material={mat} position={[0.17, 0.3, 0]} visible={false} />
+          {q.arms === 2 && <mesh geometry={armGeo} material={mat} position={[-0.17, 0.3, 0]} visible={false} />}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 // ---------------------------------------------------------------- stage
 
 export function FuzeStage(p: FuzeStageProps) {
@@ -612,6 +894,8 @@ export function FuzeStage(p: FuzeStageProps) {
   const live = useMemo<Live>(() => ({ t: 0, level: 0, tiers: [0, 0, 0, 0], pulse: 0, fullAt: -1, beat: 0, lastPhase: 0 }), []);
   const grid = useMemo(() => floorGrid(), []);
   useEffect(() => () => grid.dispose(), [grid]);
+  const flag = useMemo(() => sponsorFlag(c, p.displayFont, p.sponsorLabel ?? '', p.sponsorUrl, p.logoUrl), [c, p.displayFont, p.sponsorLabel, p.sponsorUrl, p.logoUrl]);
+  useEffect(() => () => flag.dispose(), [flag]);
 
   const floorMat = useRef<THREE.MeshStandardMaterial>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
@@ -651,7 +935,19 @@ export function FuzeStage(p: FuzeStageProps) {
         <planeGeometry args={[18, 8]} />
         <meshStandardMaterial color={c.background} roughness={0.95} />
       </mesh>
-      <LedScreen live={live} colors={c} title={p.title} font={p.displayFont} />
+      <BackWall live={live} colors={c} />
+      <LedScreen live={live} colors={c} title={p.title} font={p.displayFont} logoUrl={p.logoUrl} />
+      {/* Screen frame: truss towers either side of the LED wall. */}
+      {[-4.35, 4.35].map((x) => (
+        <mesh key={x} position={[x, 2.2, -2.95]}>
+          <boxGeometry args={[0.22, 4.6, 0.22]} />
+          <meshStandardMaterial color="#141826" metalness={0.75} roughness={0.35} />
+        </mesh>
+      ))}
+      <SideFlag live={live} x={-5.35} tex={flag} />
+      <SideFlag live={live} x={5.35} tex={flag} />
+      <DancePad live={live} colors={c} layout={p.layout} />
+      <Crowd live={live} reducedMotion={p.reducedMotion} />
 
       {/* truss */}
       <mesh position={[0, 5.05, 0.7]}>
@@ -673,8 +969,11 @@ export function FuzeStage(p: FuzeStageProps) {
       <GlowStrip live={live} tier={0} color={c.primary} pos={[-5.7, 2.55, 0.82]} size={[0.03, 5, 0.03]} />
       <GlowStrip live={live} tier={0} color={c.primary} pos={[5.7, 2.55, 0.82]} size={[0.03, 5, 0.03]} />
 
-      <PowerTower live={live} x={-5.0} colors={c} />
-      <PowerTower live={live} x={5.0} colors={c} />
+      {/* Power meters on the screen-frame towers. */}
+      <PowerTower live={live} x={-4.35} z={-2.8} H={3.9} w={0.26} colors={c} />
+      <PowerTower live={live} x={4.35} z={-2.8} H={3.9} w={0.26} colors={c} />
+      <GlowStrip live={live} tier={0} color={c.energy} pos={[-4.22, 2.45, -2.93]} size={[0.04, 2.8, 0.02]} base={0.12} />
+      <GlowStrip live={live} tier={0} color={c.energy} pos={[4.22, 2.45, -2.93]} size={[0.04, 2.8, 0.02]} base={0.12} />
 
       <ParCans live={live} colors={c} />
       <MovingBeams live={live} colors={c} count={budget.beams} reducedMotion={p.reducedMotion} />

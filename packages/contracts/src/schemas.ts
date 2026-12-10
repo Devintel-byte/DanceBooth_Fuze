@@ -237,6 +237,8 @@ export const sessionRulesSchema = z.object({
   /** Calibration returns to the start only after nobody has been in view for this long. */
   calibrationAwaySec: z.number().positive().default(25),
   tutorialSec: z.number().nonnegative().default(6),
+  /** Dance length in seconds: the song is cut (and faded) here. 0 = the whole song. */
+  maxDanceSec: z.number().min(0).max(600).default(0),
   countdownSec: z.number().int().min(1).max(10).default(3),
   resultsDisplaySec: z.number().positive().default(15),
   /** How long a player may be untracked before the participant is prompted. */
@@ -273,7 +275,14 @@ export const eventProfileSchema = z.object({
   productNameAccent: z.string().min(1).max(40).optional(),
   eventName: z.string().min(1).max(60),
   tagline: z.string().max(80).default(''),
+  /** Event logo, shown unaltered in the header and on the start screen (a version that reads on dark backgrounds). */
   logo: assetPathSchema.optional(),
+  /** Start-screen headline above the tagline, e.g. kicker "Dance Machine", title "The Voltage Moves". */
+  hero: z.object({ kicker: z.string().max(40).optional(), title: z.string().min(1).max(60) }).optional(),
+  /** Sponsor shown in a "Powered by" bar (start, results, leaderboard) and on the stage banners. */
+  sponsor: z.object({ name: z.string().min(1).max(80), logo: assetPathSchema, label: z.string().max(30).default('Powered by') }).optional(),
+  /** Background music for the menus (start, choosing, results): looped, quieter than the dance songs, players can mute it. */
+  menuMusic: z.object({ file: assetPathSchema, volume: z.number().min(0).max(1).default(0.35) }).optional(),
   /** Theme tokens; mapped 1:1 onto CSS custom properties (see tokens.css). */
   colors: themeColorsSchema,
   fonts: z.object({
@@ -327,9 +336,44 @@ export const TRACKING_TUNING_VERSION = 1;
 /** Bump when the default event profile changes; saved settings on the old default move once. */
 export const PROFILE_DEFAULTS_VERSION = 2;
 
+/**
+ * Event settings made in the operator console (Event settings panel), laid
+ * over the event profile when the screens load. Every field is optional: a
+ * missing field keeps the profile's value, so "Reset to defaults" is just {}.
+ */
+export const eventCustomizationSchema = z
+  .object({
+    /** App name in the header, window titles and leaderboard. */
+    productName: z.string().trim().min(1).max(40).optional(),
+    /** Part of the name drawn in the primary colour ('' = none). */
+    productNameAccent: z.string().trim().max(40).optional(),
+    eventName: z.string().trim().min(1).max(60).optional(),
+    tagline: z.string().trim().max(80).optional(),
+    meterLabel: z.string().trim().min(1).max(30).optional(),
+    /** Buttons, name accent, stage lights. */
+    primaryColor: hexColor.optional(),
+    /** Energy meter, highlights, stage beams. */
+    accentColor: hexColor.optional(),
+    /** Dark gameplay background. */
+    stageColor: hexColor.optional(),
+    /** An uploaded logo (copied into the booth's data folder), or null to show no logo. */
+    logo: z
+      .string()
+      .regex(/^_custom\/logo-[0-9a-z]+\.(png|jpg|webp)$/)
+      .nullable()
+      .optional(),
+    /** Dance length in seconds (0 = whole song). */
+    maxDanceSec: z.number().int().min(0).max(600).optional(),
+    resultsDisplaySec: z.number().int().min(5).max(120).optional(),
+  })
+  .strict();
+export type EventCustomization = z.infer<typeof eventCustomizationSchema>;
+
 export const boothSettingsSchema = z.object({
   schemaVersion: z.literal(1),
   activeProfileId: slugSchema.default('fuze'),
+  /** Operator console event settings, per event profile id. */
+  customization: z.record(slugSchema, eventCustomizationSchema).default({}),
   /** Version of the default-profile choice these settings were migrated to (see PROFILE_DEFAULTS_VERSION). */
   profileDefaults: z.number().int().min(0).default(0),
   camera: z

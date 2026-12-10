@@ -20,6 +20,10 @@ import {
   type LeaderboardWindowCommand,
   type ParticipantStatus,
   ENERGY_SCORING_VERSION,
+  applyCustomization,
+  type CustomizationInfo,
+  type EventCustomization,
+  type EventProfile,
   SCORING_VERSION,
 } from '@booth/contracts';
 import { loadContent, type LoadedContent } from '@booth/content';
@@ -38,6 +42,7 @@ import { PlayerListCache, resolvePlayerEntries } from './player-list';
 import { lanAddresses, ScoreFeedServer, type FeedClientInfo, type FeedEvent } from './score-feed';
 import { migrateUserData, previousDataDir } from './user-data-migration';
 import { CentralService, type SecretBox } from './central/service';
+import { pruneLogos, storeLogo } from './custom-logo';
 import { createLeaderboardWindow, createOperatorWindow, createParticipantWindow, ensureOnDisplay } from './windows';
 
 if (started) app.quit();
@@ -120,10 +125,39 @@ function roleOf(wc: Electron.WebContents): Role | null {
   return null;
 }
 
+/** The active profile as it ships, before the operator's event settings. */
+function baseProfile(): EventProfile | undefined {
+  return content.profiles.find((p) => p.id === settings.activeProfileId) ?? content.profiles[0];
+}
+
+function customizationOf(id: string): EventCustomization {
+  return settings.customization[id] ?? {};
+}
+
+/** What the operator's Event settings panel shows: saved values and the profile's own. */
+function customizationInfo(base: EventProfile, routineDurations: number[]): CustomizationInfo {
+  return {
+    values: customizationOf(base.id),
+    defaults: {
+      productName: base.productName,
+      productNameAccent: base.productNameAccent ?? '',
+      eventName: base.eventName,
+      tagline: base.tagline,
+      meterLabel: base.energy.meterLabel,
+      primaryColor: base.colors.brandOrange,
+      accentColor: base.colors.brandGold,
+      stageColor: base.colors.stageBackground,
+      logo: base.logo ?? null,
+      resultsDisplaySec: base.session.resultsDisplaySec,
+    },
+    longestDanceSec: Math.floor(routineDurations.length ? Math.min(...routineDurations) : 0),
+  };
+}
+
 function buildBootstrap(): BootstrapData {
-  const profile =
-    content.profiles.find((p) => p.id === settings.activeProfileId) ?? content.profiles[0];
-  if (!profile) throw new Error('No valid event profile available');
+  const base = baseProfile();
+  if (!base) throw new Error('No valid event profile available');
+  const profile = applyCustomization(base, customizationOf(base.id));
   // Keep the profile's order: the first enabled routine is the default.
   const routines = profile.enabledRoutines
     .map((id) => content.routines.find((r) => r.id === id))
@@ -150,12 +184,15 @@ function buildBootstrap(): BootstrapData {
         .map((id) => characters.characters.find((c) => c.id === id))
         .filter((c): c is NonNullable<typeof c> => !!c),
     },
+    customization: customizationInfo(base, routines.map((r) => r.durationSec)),
     contentIssues: content.issues,
   });
 }
 
-function activeProfile() {
-  return content.profiles.find((p) => p.id === settings.activeProfileId) ?? content.profiles[0];
+/** The active profile with the operator's event settings (name, colours, timings). */
+function activeProfile(): EventProfile | undefined {
+  const base = baseProfile();
+  return base ? applyCustomization(base, customizationOf(base.id)) : undefined;
 }
 
 /** Player registry for the active event (one id sequence per event). */
@@ -709,6 +746,32 @@ function registerIpc(): void {
   handle(IPC.centralResolveUnresolved, (p: { resultId: string; code: string }) => attempt(async () => ({ displayName: await c().resolveUnresolved(p.resultId, p.code) })));
   handle(IPC.centralGetPlayers, () => c().playersView());
 
+  handle(IPC.uploadLogo, (p: { bytes: Uint8Array }) => {
+    const res = storeLogo(dataDir('custom'), p.bytes);
+    logger.info(res.ok ? `logo uploaded (${p.bytes.byteLength} bytes)` : `logo upload refused: ${res.error}`);
+    return res;
+  });
+  handle(IPC.setCustomization, (p: { values: EventCustomization }) => {
+    const id = baseProfile()?.id ?? settings.activeProfileId;
+    settings = { ...settings, customization: { ...settings.customization, [id]: p.values } };
+    try {
+      saveSettings(settingsFile(), settings);
+    } catch (e) {
+      logger.error(`settings save failed: ${(e as Error).message}`, { code: 'DISK_WRITE_FAILED' });
+    }
+    try {
+      pruneLogos(dataDir('custom'), Object.values(settings.customization).map((c) => c.logo));
+    } catch (e) {
+      logger.warn(`could not tidy old logos: ${(e as Error).message}`);
+    }
+    logger.info(`event settings saved for ${id}: ${Object.keys(p.values).join(', ') || 'defaults'}`);
+    // The leaderboard has no session to lose: refresh it now. The participant
+    // screen is reloaded by the operator (it may be mid-session).
+    if (leaderboardWin && !leaderboardWin.isDestroyed()) leaderboardWin.webContents.reload();
+    broadcastSettings();
+    return buildBootstrap();
+  });
+
   handle(IPC.reloadParticipant, () => {
     participantRestarts.reset();
     if (participant && !participant.isDestroyed()) participant.webContents.reload();
@@ -829,6 +892,7 @@ app.whenReady().then(() => {
   });
   handleProtocols({
     assetsRoot: root,
+    customRoot: dataDir('custom'),
     rendererRoot: rendererRoot(),
     isDev: isDevServer,
     allowedOrigins: () => [expectedOrigin('participant'), expectedOrigin('operator'), expectedOrigin('leaderboard'), ...devOrigins()],

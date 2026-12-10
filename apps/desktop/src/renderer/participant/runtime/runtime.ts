@@ -13,7 +13,7 @@ import {
   type TrackingFrame,
   type TrackingProviderStatus,
 } from '@booth/contracts';
-import { ClockMapper, REST_POSE, SongTimeline, beatAt, danceCount, nextMoveIndex, pickDance, withDance, type FullPose } from '@booth/choreography';
+import { ClockMapper, REST_POSE, SongTimeline, beatAt, danceCount, nextMoveIndex, pickDance, trimToLength, withDance, type FullPose } from '@booth/choreography';
 import { RollingStats } from '@booth/diagnostics';
 import {
   DIFFICULTY_PRESETS,
@@ -98,6 +98,8 @@ export interface UiSnapshot {
   perf: PerfView;
   /** Energy experience only (null otherwise). */
   energy: EnergyView | null;
+  /** Menu background music: whether the event has it, and whether players muted it. */
+  menuMusic: { available: boolean; muted: boolean };
 }
 
 export interface PerfView {
@@ -137,6 +139,18 @@ export interface EnergyView {
 }
 
 const SNAPSHOT_INTERVAL_MS = 100;
+
+/** Screens where the menu music plays (quietly); it fades out for the tutorial, countdown and dance. */
+const MENU_MUSIC_STATES: ReadonlySet<string> = new Set(['ATTRACT', 'MODE_SELECT', 'CHARACTER_SELECT', 'NAME_ENTRY', 'CALIBRATION', 'RESULTS']);
+const MENU_MUTED_KEY = 'booth.menuMusic.muted';
+
+function readMenuMuted(): boolean {
+  try {
+    return localStorage.getItem(MENU_MUTED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 const STATUS_INTERVAL_MS = 250;
 
 function clonePose(p: Readonly<FullPose>): FullPose {
@@ -204,6 +218,9 @@ export class BoothRuntime {
   /** Last dance played per routine, so the next session gets a different one. */
   private lastDance = new Map<string, number>();
   private audioBuffer: AudioBuffer | null = null;
+  /** Menu background music (event profile menuMusic), loaded at self-check; null when the event has none. */
+  private menuBuffer: AudioBuffer | null = null;
+  private menuMuted = readMenuMuted();
 
   private frameTimes = new RollingStats(240);
   /** Intervals between rendered 3D frames (may be capped below the display rate). */
@@ -608,6 +625,39 @@ export class BoothRuntime {
         if (this.context.error) this.lastError = this.context.error;
         break;
     }
+    this.updateMenuMusic();
+    this.publish(true);
+  }
+
+  /** Loads the event's menu music; a missing or broken file only logs a warning (the booth runs without it). */
+  private async loadMenuMusic(): Promise<void> {
+    const m = this.boot.profile.menuMusic;
+    if (!m || this.menuBuffer) return;
+    try {
+      this.menuBuffer = await this.audio.load(`${this.boot.app.assetBaseUrl}${m.file}`);
+    } catch (e) {
+      log('warn', `menu music not available: ${(e as Error).message ?? String(e)}`);
+    }
+  }
+
+  /** Fades the menu music in on the menus (start, choosing, calibration, results) and out for the tutorial, countdown and dance. */
+  private updateMenuMusic(): void {
+    if (!this.menuBuffer) return;
+    const on = MENU_MUSIC_STATES.has(this.state) && !this.menuMuted;
+    const level = on ? (this.boot.profile.menuMusic?.volume ?? 0.35) : 0;
+    this.audio.menuMusic(this.menuBuffer, level, on ? 1.5 : 0.5);
+  }
+
+  /** The speaker button (or M key): mutes or unmutes the menu music; remembered on this booth PC. */
+  toggleMenuMusic(): void {
+    this.menuMuted = !this.menuMuted;
+    try {
+      localStorage.setItem(MENU_MUTED_KEY, this.menuMuted ? '1' : '0');
+    } catch {
+      // storage unavailable: the choice lasts for this run only
+    }
+    log('info', `menu music ${this.menuMuted ? 'muted' : 'unmuted'}`);
+    this.updateMenuMusic();
     this.publish(true);
   }
 
@@ -619,6 +669,7 @@ export class BoothRuntime {
       }
       await this.audio.ensureRunning();
       for (const r of this.boot.routines) await this.audio.load(`${this.boot.app.assetBaseUrl}${r.audio.file}`);
+      await this.loadMenuMusic();
       await this.startTracking();
       if (this.state === 'SELF_CHECK' && this.context.sessionId === sessionAtStart) {
         this.lastError = null;
@@ -643,7 +694,8 @@ export class BoothRuntime {
     // Replay/demo input performs the default dance, so the demo dances along with it.
     const dance = this.useReplay ? 0 : pickDance(danceCount(base), this.lastDance.get(base.id));
     this.lastDance.set(base.id, dance);
-    this.sessionDance = withDance(base, dance);
+    // The operator's dance length (Event settings) cuts the song and its moves.
+    this.sessionDance = trimToLength(withDance(base, dance), this.boot.profile.session.maxDanceSec);
     const routine = this.sessionDance;
     log('info', `routine ${base.id}: dance ${dance + 1} of ${danceCount(base)}`);
     try {
@@ -720,7 +772,10 @@ export class BoothRuntime {
   }
 
   private finishSong(): void {
-    this.audio.stop();
+    // A dance cut short (Event settings) fades the music out instead of stopping mid-phrase.
+    const base = this.boot.routines.find((r) => r.id === this.context.routineId);
+    if (base && this.sessionDance && this.sessionDance.durationSec < base.durationSec) this.audio.fadeOut(0.8);
+    else this.audio.stop();
     this.results = [...this.scorers.entries()].map(([slot, scorer]) => {
       for (const r of scorer.finish()) this.addEnergy(slot, r);
       return { slot, summary: scorer.summary() };
@@ -970,6 +1025,7 @@ export class BoothRuntime {
           : null,
       results: this.results,
       energy: this.energyView(),
+      menuMusic: { available: !!this.menuBuffer, muted: this.menuMuted },
       inputSource: this.inputSource,
       trackingStatus: this.trackingStatus,
       error: this.lastError ?? ctx.error,

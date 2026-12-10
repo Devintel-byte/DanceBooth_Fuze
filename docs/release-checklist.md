@@ -2,8 +2,8 @@
 
 ## Build machine (Windows)
 
-* Windows 10/11 x64, Node.js 24+, pnpm 12, Git.
-* In the project folder (`E:\dancebooth`):
+- Windows 10/11 x64, Node.js 24+, pnpm 12, Git.
+- In the project folder (`E:\dancebooth`):
 
   ```bash
   pnpm install
@@ -25,7 +25,7 @@ pnpm assets:prune
 ```
 
 to delete characters, clips, songs, routines and fixtures that nothing uses, and
-remove by hand anything else that does not belong (a stray `assets/Michelle.fbx` at the
+remove by hand anything else that does not belong (a stray `assets/Tunde.glb` at the
 top of `assets/`, 0-byte failed downloads, old test exports). Mixamo files must not be
 redistributed, so keep the installer private to the client's booths.
 
@@ -43,8 +43,8 @@ pnpm make:win
 
 Takes a few minutes. Output in `apps/desktop/out/make/`:
 
-* `squirrel.windows/x64/FuzePowerStageSetup.exe`: the installer to run on booth PCs.
-* `zip/win32/x64/FUZE Power Stage-win32-x64-<version>.zip`: portable copy (unzip and
+- `squirrel.windows/x64/FuzePowerStageSetup.exe`: the installer to run on booth PCs.
+- `zip/win32/x64/FUZE Power Stage-win32-x64-<version>.zip`: portable copy (unzip and
   run `fuze-power-stage.exe`), useful for a quick test.
 
 Optional, before a release: `pnpm test:e2e` (builds and drives the app in replay mode).
@@ -106,9 +106,9 @@ operator-approved maintenance window, never during a session.
 
 ## Troubleshooting the build
 
-| Symptom | Fix |
-| --- | --- |
-| `pnpm make:win` fails at "Making for target squirrel" | Close every running copy of the app and any Explorer window open on `apps/desktop/out`, delete `apps/desktop/out`, run again |
-| Installer runs but the app shows "Back in a moment · MODEL_MISSING" | `pnpm setup:assets` was not run before building |
-| `app.asar` is 0 bytes / app does not start | A previous build was interrupted. Delete `apps/desktop/out` and `apps/desktop/.vite`, rebuild |
-| Old screens in `pnpm dev` | `pnpm dev:clean` (clears Vite caches) |
+| Symptom                                                             | Fix                                                                                                                          |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm make:win` fails at "Making for target squirrel"               | Close every running copy of the app and any Explorer window open on `apps/desktop/out`, delete `apps/desktop/out`, run again |
+| Installer runs but the app shows "Back in a moment · MODEL_MISSING" | `pnpm setup:assets` was not run before building                                                                              |
+| `app.asar` is 0 bytes / app does not start                          | A previous build was interrupted. Delete `apps/desktop/out` and `apps/desktop/.vite`, rebuild                                |
+| Old screens in `pnpm dev`                                           | `pnpm dev:clean` (clears Vite caches)                                                                                        |

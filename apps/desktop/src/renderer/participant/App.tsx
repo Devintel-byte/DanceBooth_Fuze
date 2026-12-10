@@ -22,6 +22,7 @@ import {
   ResultsScreen,
   TutorialScreen,
   BrandHeader,
+  SponsorBar,
 } from './ui/screens';
 
 export type Action = 'left' | 'right' | 'up' | 'down' | 'confirm' | 'back' | 'songPrev' | 'songNext';
@@ -238,6 +239,14 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
     return () => window.removeEventListener('keydown', onKey);
   }, [onAction, runtime]);
   useGamepad(onAction);
+  // M mutes or unmutes the menu music (not while typing a name).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === 'm' || e.key === 'M') && !e.repeat && runtime.state !== 'NAME_ENTRY') runtime.toggleMenuMusic();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [runtime]);
 
   // Countdown ticks (UI sound only; the countdown itself is driven by the audio clock).
   const lastCount = useRef<number | null>(null);
@@ -278,9 +287,9 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
           energyLive={dark}
         />
       </StageBoundary>
-      <BrandHeader profile={boot.profile} assetBaseUrl={boot.app.assetBaseUrl} snap={snap} />
+      <BrandHeader profile={boot.profile} assetBaseUrl={boot.app.assetBaseUrl} snap={snap} onToggleMusic={() => runtime.toggleMenuMusic()} />
       <main className="screen-layer" key={snap.state}>
-        {snap.state === 'ATTRACT' && <AttractScreen profile={boot.profile} snap={snap} onStart={() => onAction('confirm')} />}
+        {snap.state === 'ATTRACT' && <AttractScreen profile={boot.profile} assetBaseUrl={boot.app.assetBaseUrl} snap={snap} onStart={() => onAction('confirm')} />}
         {snap.state === 'MODE_SELECT' && (
           <ModeSelectScreen
             energy={boot.profile.experience === 'energy'}
@@ -354,6 +363,7 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
         {(snap.state === 'RECOVERABLE_ERROR' || snap.state === 'RESETTING') && <ErrorScreen snap={snap} onRetry={() => runtime.send({ type: 'RETRY' })} />}
         {(snap.state === 'MAINTENANCE' || snap.state === 'BOOT' || snap.state === 'SELF_CHECK') && <MaintenanceScreen snap={snap} />}
       </main>
+      {['ATTRACT', 'MODE_SELECT', 'RESULTS'].includes(snap.state) && <SponsorBar profile={boot.profile} assetBaseUrl={boot.app.assetBaseUrl} />}
       {snap.inputSource === 'replay' && (
         <div className="demo-badge" role="status">
           Demo mode · replayed synthetic movement, not a live camera

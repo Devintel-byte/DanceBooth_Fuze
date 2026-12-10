@@ -1,5 +1,22 @@
 [
   {
+    "id": "fuze-theme",
+    "title": "FUZE Theme Song",
+    "artist": "FUZE Festival",
+    "file": "audio/fuze-theme.wav",
+    "bpm": 112.99,
+    "firstBeatSec": 0.531,
+    "durationSec": 47.792,
+    "beats": 88,
+    "sourceStartSec": 7.723,
+    "license": {
+      "source": "FUZE Theme Song (Master Mix Edit, Remastered), supplied by the client for the FUZE Festival booth",
+      "license": "Supplied by the event owner for use at the FUZE Festival booth",
+      "attribution": "FUZE Theme Song, FUZE Festival. Cut to a 48 s excerpt with fades.",
+      "placeholder": false
+    }
+  },
+  {
     "id": "funkorama",
     "title": "Funkorama",
     "artist": "Kevin MacLeod",

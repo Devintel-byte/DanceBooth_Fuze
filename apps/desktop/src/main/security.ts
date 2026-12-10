@@ -15,7 +15,8 @@ export function contentSecurityPolicy(dev: boolean, devOrigins: readonly string[
     "default-src 'none'",
     `script-src 'self' 'wasm-unsafe-eval' booth-asset:${devSrc}`,
     `worker-src 'self'${dev ? ' ' + devOrigins.join(' ') : ''}`,
-    `connect-src 'self' booth-asset:${devConnect}`,
+    // blob: lets three's GLB loader read the textures packed inside a character file (object URLs the page made itself).
+    `connect-src 'self' blob: booth-asset:${devConnect}`,
     "img-src 'self' data: blob: booth-asset:",
     "media-src 'self' blob: booth-asset: mediastream:",
     "style-src 'self' 'unsafe-inline'",

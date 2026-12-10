@@ -4,7 +4,12 @@
     <meta charset="utf-8" />
     <script>
       const root = new URL(location.href).searchParams.get('root');
-      const map = { imports: { three: root + 'node_modules/three/build/three.module.js', 'three/addons/': root + 'node_modules/three/examples/jsm/' } };
+      const map = {
+        imports: {
+          three: root + 'node_modules/three/build/three.module.js',
+          'three/addons/': root + 'node_modules/three/examples/jsm/',
+        },
+      };
       const s = document.createElement('script');
       s.type = 'importmap';
       s.textContent = JSON.stringify(map);
@@ -20,17 +25,40 @@
       const root = new URL(location.href).searchParams.get('root');
       const SIZE = 512;
       const OUT = 320;
-      const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      const r = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        preserveDrawingBuffer: true,
+      });
       r.setSize(SIZE, SIZE);
       r.setClearColor(0x000000, 0);
       r.outputColorSpace = THREE.SRGBColorSpace;
       const sleep = (ms) => new Promise((s) => setTimeout(s, ms));
       const load = async (rel) => {
         const url = root + 'assets/' + rel;
-        if (/\.fbx$/i.test(rel)) return new Promise((res, rej) => new FBXLoader().load(url, (g) => res({ scene: g, animations: g.animations }), undefined, rej));
-        return new Promise((res, rej) => new GLTFLoader().load(url, (g) => res({ scene: g.scene, animations: g.animations }), undefined, rej));
+        if (/\.fbx$/i.test(rel))
+          return new Promise((res, rej) =>
+            new FBXLoader().load(
+              url,
+              (g) => res({ scene: g, animations: g.animations }),
+              undefined,
+              rej,
+            ),
+          );
+        return new Promise((res, rej) =>
+          new GLTFLoader().load(
+            url,
+            (g) => res({ scene: g.scene, animations: g.animations }),
+            undefined,
+            rej,
+          ),
+        );
       };
-      const stem = (f) => f.split('/').pop().replace(/\.[^.]+$/, '');
+      const stem = (f) =>
+        f
+          .split('/')
+          .pop()
+          .replace(/\.[^.]+$/, '');
 
       window.renderPortrait = async (c) => {
         const scene = new THREE.Scene();
@@ -54,7 +82,13 @@
             }
           }
         });
-        for (let i = 0; i < 100 && maps.some((t) => !t.image || t.image.complete === false || t.image.width === 0); i++) await sleep(100);
+        for (
+          let i = 0;
+          i < 100 &&
+          maps.some((t) => !t.image || t.image.complete === false || t.image.width === 0);
+          i++
+        )
+          await sleep(100);
         await sleep(300);
         maps.forEach((t) => (t.needsUpdate = true));
 
@@ -71,7 +105,13 @@
           });
           return hit;
         };
-        const hips = find('Hips');
+        // Character Creator and Biped (Rocketbox) rigs stay in their rest pose: Mixamo idle
+        // rotations do not fit their bone axes (the booth itself retargets them properly).
+        let cc = false;
+        m.scene.traverse((o) => {
+          if (/CC_Base_Hip$|^Bip01[ _]Pelvis$/.test(o.name)) cc = true;
+        });
+        const hips = cc ? null : find('Hips');
         if (idle && hips) {
           const clip = idle.clone();
           // Clips recorded on "mixamorig:" bones also drive "mixamorig4:"-style characters.
@@ -101,7 +141,11 @@
           hp = w(hips);
         } else {
           const box = new THREE.Box3().setFromObject(m.scene);
-          top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+          top = new THREE.Vector3(
+            (box.min.x + box.max.x) / 2,
+            box.max.y,
+            (box.min.z + box.max.z) / 2,
+          );
           hp = new THREE.Vector3(top.x, box.min.y + (box.max.y - box.min.y) * 0.5, top.z);
         }
         const h = top.y - hp.y;

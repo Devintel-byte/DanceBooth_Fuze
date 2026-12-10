@@ -30,7 +30,7 @@ test('energy session: meter charges, stage powers up, ranked by time to full', a
     shots.push(file);
   };
   await expect(p.locator(state('ATTRACT'))).toBeVisible({ timeout: 30_000 });
-  await expect(p.getByText('Power up the FUZE stage.')).toBeVisible();
+  await expect(p.getByText('The Voltage Moves')).toBeVisible();
   await shot('fuze-00-attract');
   await p.keyboard.press('Enter');
   await expect(p.locator(state('MODE_SELECT'))).toBeVisible();
@@ -48,6 +48,8 @@ test('energy session: meter charges, stage powers up, ranked by time to full', a
   await expect(meter).toBeVisible();
   await expect(p.locator('.move-strip .move-card').first()).toBeVisible({ timeout: 10_000 });
   await shot('fuze-01-level-0');
+  // No charging bolt below the middle of the tube.
+  await expect(p.locator('.energy-bolt')).toHaveCount(0);
 
   // Wait for each power level; the meter never goes down.
   let last = 0;
@@ -58,12 +60,13 @@ test('energy session: meter charges, stage powers up, ranked by time to full', a
     const now = Number(await meter.getAttribute('aria-valuenow'));
     expect(now).toBeGreaterThanOrEqual(last);
     last = now;
-    await p.waitForTimeout(level === 100 ? 1500 : 700); // let the lights fade in (and the show start)
+    // From the middle up, the charging bolt shows.
+    if (level >= 50) await expect(p.locator('.energy-bolt')).toBeVisible();
+    // The theme song can reach 100 % only seconds before it ends, so check the full state at once.
+    if (level === 100) await expect(p.getByText('Stage powered!')).toBeVisible();
+    await p.waitForTimeout(level === 100 ? 1200 : 700); // let the lights fade in (and the show start)
     await shot(`fuze-0${2 + [25, 50, 75, 100].indexOf(level)}-level-${level}`);
   }
-  await expect(p.getByText('Stage powered!')).toBeVisible();
-  await p.waitForTimeout(2500);
-  await shot('fuze-06-full-show');
 
   await expect(p.locator(state('RESULTS'))).toBeVisible({ timeout: 90_000 });
   await expect(p.getByText('Ada powered the FUZE stage!')).toBeVisible();

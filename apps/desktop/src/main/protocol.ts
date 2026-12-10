@@ -76,6 +76,8 @@ async function serveFile(
 
 export interface ProtocolOptions {
   assetsRoot: string;
+  /** Operator-uploaded files (logos), served under `_custom/`. */
+  customRoot: string;
   rendererRoot: string;
   /** Origins allowed to read assets cross-origin (app windows, dev servers). */
   allowedOrigins: () => readonly string[];
@@ -86,7 +88,8 @@ export function handleProtocols(opts: ProtocolOptions): void {
   protocol.handle(ASSET_SCHEME, async (request) => {
     const url = new URL(request.url);
     if (url.host !== 'content' || (request.method !== 'GET' && request.method !== 'HEAD')) return notFound();
-    const abs = resolveAssetPath(opts.assetsRoot, url.pathname.replace(/^\//, ''));
+    const rel = url.pathname.replace(/^\//, '');
+    const abs = rel.startsWith('_custom/') ? resolveAssetPath(opts.customRoot, rel.slice('_custom/'.length)) : resolveAssetPath(opts.assetsRoot, rel);
     if (!abs) return notFound();
     const origin = request.headers.get('origin');
     const cors: Record<string, string> =

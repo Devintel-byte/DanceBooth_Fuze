@@ -1,0 +1,397 @@
+/*
+ * FUZE Festival look for the participant screens (stageTheme "fuze-stage").
+ * Dark-navy glass panels with electric-blue edges, slanted festival buttons,
+ * condensed uppercase type and the FUZE logo hero. Everything is scoped to
+ * .theme-fuze-stage, so other themes and the operator console are untouched.
+ */
+.theme-fuze-stage {
+  --fz-blue: var(--brand-orange-dark); /* FUZE blue #0050F0 */
+  --fz-blue-bright: var(--brand-orange);
+  --fz-volt: var(--brand-gold); /* volt cyan */
+  --fz-glass: rgb(4 12 44 / 0.78);
+  --fz-glass-strong: rgb(3 9 34 / 0.92);
+  --fz-edge: rgb(77 134 255 / 0.55);
+  --fz-text-soft: #b9c7f2;
+  --fz-cut: 22px;
+  --hud-surface: rgb(3 9 34 / 0.82);
+  --panel-dark-surface: var(--fz-glass-strong);
+}
+
+/* ---------- type ---------- */
+.theme-fuze-stage .hero-title,
+.theme-fuze-stage .screen-title,
+.theme-fuze-stage .tile-title,
+.theme-fuze-stage .btn,
+.theme-fuze-stage .char-name,
+.theme-fuze-stage .result-tier {
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.theme-fuze-stage .hero-title {
+  font-style: italic;
+  font-size: calc(var(--fs-hero) * 1.08);
+  line-height: 0.9;
+  text-shadow: 0 0 40px rgb(0 80 240 / 0.55);
+}
+
+.theme-fuze-stage .eyebrow {
+  color: var(--fz-volt);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+}
+
+/* ---------- panels: dark glass with a cut corner and a blue edge ---------- */
+.theme-fuze-stage .panel-light,
+.theme-fuze-stage .panel-dark {
+  --text-primary: #ffffff;
+  --text-secondary: var(--fz-text-soft);
+  --surface-page: var(--fz-glass-strong);
+  --surface-card: rgb(10 26 80 / 0.78);
+  --surface-warm: rgb(0 80 240 / 0.32);
+  --border-subtle: rgb(120 160 255 / 0.32);
+  background:
+    linear-gradient(135deg, rgb(0 80 240 / 0.22), transparent 42%),
+    var(--fz-glass);
+  color: #fff;
+  border: 1px solid var(--fz-edge);
+  border-radius: 6px;
+  clip-path: polygon(0 0, calc(100% - var(--fz-cut)) 0, 100% var(--fz-cut), 100% 100%, var(--fz-cut) 100%, 0 calc(100% - var(--fz-cut)));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.08),
+    0 18px 50px rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(10px) saturate(1.2);
+}
+
+/* A thin volt line along the top edge of every panel. */
+.theme-fuze-stage .panel-light::before,
+.theme-fuze-stage .panel-dark::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 38%;
+  height: 4px;
+  background: linear-gradient(90deg, var(--fz-volt), var(--fz-blue) 70%, transparent);
+  pointer-events: none;
+}
+
+.theme-fuze-stage .panel-light,
+.theme-fuze-stage .panel-dark {
+  position: relative;
+}
+
+.theme-fuze-stage .footnote,
+.theme-fuze-stage .availability,
+.theme-fuze-stage .note {
+  color: var(--fz-text-soft);
+}
+
+/* ---------- buttons: slanted festival plates ---------- */
+.theme-fuze-stage .btn {
+  border-radius: 0;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+  padding-left: calc(var(--space-5) + 6px);
+  padding-right: calc(var(--space-5) + 6px);
+}
+
+.theme-fuze-stage .btn-compact {
+  padding-left: calc(var(--space-3) + 8px);
+  padding-right: calc(var(--space-3) + 8px);
+}
+
+.theme-fuze-stage .btn-primary {
+  background: linear-gradient(100deg, var(--fz-blue) 0%, #1f6bff 60%, var(--fz-blue) 100%);
+  color: #fff;
+  box-shadow: none;
+  filter: drop-shadow(0 8px 20px rgb(0 80 240 / 0.55));
+}
+
+.theme-fuze-stage .btn-primary:hover:not(:disabled),
+.theme-fuze-stage .btn-primary:focus-visible {
+  background: linear-gradient(100deg, #1a62ff 0%, #3b80ff 60%, #1a62ff 100%);
+}
+
+.theme-fuze-stage .btn-secondary {
+  background: rgb(255 255 255 / 0.06);
+  color: #fff;
+  border: 0;
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.55);
+}
+
+.theme-fuze-stage .btn-secondary:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.14);
+}
+
+.theme-fuze-stage .btn:focus-visible {
+  outline: none;
+  filter: drop-shadow(0 0 0 var(--fz-volt)) drop-shadow(0 0 10px var(--fz-volt));
+}
+
+/* ---------- tiles and dancer cards ---------- */
+.theme-fuze-stage .tile,
+.theme-fuze-stage .char-option {
+  border-radius: 4px;
+  border: 2px solid rgb(120 160 255 / 0.3);
+  background: linear-gradient(180deg, rgb(14 34 100 / 0.85), rgb(6 16 54 / 0.9));
+  color: #fff;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+}
+
+.theme-fuze-stage .tile.is-selected,
+.theme-fuze-stage .char-option.is-selected {
+  border-color: var(--fz-volt);
+  background: linear-gradient(180deg, rgb(0 80 240 / 0.75), rgb(6 22 80 / 0.92));
+  box-shadow: inset 0 0 28px rgb(79 216 255 / 0.35);
+}
+
+.theme-fuze-stage .tile-desc {
+  color: var(--fz-text-soft);
+}
+
+.theme-fuze-stage .tile.is-selected .tile-check {
+  background: var(--fz-volt);
+  color: #04102e;
+}
+
+.theme-fuze-stage .mode-icon {
+  color: var(--fz-volt);
+}
+
+.theme-fuze-stage .char-portrait {
+  border-radius: 2px;
+  background: radial-gradient(circle at 50% 30%, #2a5cff, #071645 75%);
+}
+
+.theme-fuze-stage .char-option.is-selected .char-portrait {
+  background: radial-gradient(circle at 50% 30%, var(--fz-volt), var(--fz-blue) 80%);
+}
+
+/* ---------- header ---------- */
+.theme-fuze-stage .brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.theme-fuze-stage .brand-logo {
+  height: 54px;
+  width: auto;
+  filter: drop-shadow(0 4px 14px rgb(0 0 0 / 0.5));
+}
+
+.theme-fuze-stage .wordmark,
+.theme-fuze-stage .wordmark.has-accent {
+  background: none;
+  box-shadow: none;
+  padding: 0 0 0 var(--space-3);
+  border-left: 3px solid var(--fz-volt);
+  border-radius: 0;
+  color: #fff;
+  font-size: 28px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 0.6);
+}
+
+.theme-fuze-stage .wordmark-accent {
+  color: var(--fz-volt);
+}
+
+/* ---------- start screen ---------- */
+.theme-fuze-stage .attract.has-hero {
+  width: min(50vw, 900px);
+  padding: var(--space-6) var(--space-6) var(--space-5);
+}
+
+.theme-fuze-stage .attract .sunray {
+  /* Light streaks instead of the warm sunburst. */
+  right: -20%;
+  top: -60%;
+  width: 80%;
+  background: repeating-linear-gradient(115deg, rgb(77 134 255 / 0.22) 0 2px, transparent 2px 46px);
+  border-radius: 0;
+  opacity: 1;
+  mask-image: radial-gradient(circle at 70% 40%, #000 20%, transparent 70%);
+}
+
+.theme-fuze-stage .hero-logo {
+  display: block;
+  width: min(100%, 520px);
+  height: auto;
+  margin: 0 0 var(--space-3) -6px;
+  filter: drop-shadow(0 10px 30px rgb(0 80 240 / 0.6));
+}
+
+.theme-fuze-stage .hero-kicker {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-heading);
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--fz-volt);
+}
+
+.theme-fuze-stage .attract .lead {
+  color: var(--fz-text-soft);
+}
+
+/* ---------- music toggle ---------- */
+.music-toggle {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: 2px solid rgb(255 255 255 / 0.5);
+  background: rgb(3 9 34 / 0.7);
+  color: var(--brand-gold);
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    color var(--dur) var(--ease-out),
+    border-color var(--dur) var(--ease-out);
+}
+
+.music-toggle:hover {
+  border-color: var(--brand-gold);
+}
+
+.music-toggle:active {
+  transform: scale(0.94);
+}
+
+.music-toggle:focus-visible {
+  outline: 3px solid var(--brand-gold);
+  outline-offset: 3px;
+}
+
+.music-toggle.is-muted {
+  color: rgb(255 255 255 / 0.6);
+  border-color: rgb(255 255 255 / 0.3);
+}
+
+/* ---------- sponsor strip ---------- */
+.sponsor-bar {
+  position: absolute;
+  right: var(--safe-margin);
+  bottom: var(--space-3);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 10px 18px 10px 22px;
+  background: rgb(3 9 34 / 0.78);
+  border: 1px solid rgb(120 160 255 / 0.35);
+  clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+  animation: screen-in var(--dur-screen) var(--ease-out);
+}
+
+.sponsor-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b9c7f2;
+  white-space: nowrap;
+}
+
+.sponsor-bar img {
+  display: block;
+  height: 46px;
+  width: auto;
+}
+
+/* ---------- song picker ---------- */
+.theme-fuze-stage .song-picker-current,
+.theme-fuze-stage .song-picker-list {
+  background: var(--fz-glass-strong);
+  color: #fff;
+  border-color: var(--fz-edge);
+}
+
+.theme-fuze-stage .song-picker-current svg {
+  color: var(--fz-volt);
+}
+
+.theme-fuze-stage .song-picker-list button {
+  color: #fff;
+}
+
+.theme-fuze-stage .song-picker-list button.is-selected {
+  background: var(--fz-blue);
+  color: #fff;
+}
+
+/* ---------- countdown and results ---------- */
+.theme-fuze-stage .count-number {
+  font-style: italic;
+  color: #fff;
+  text-shadow:
+    0 0 30px var(--fz-blue),
+    0 0 80px rgb(79 216 255 / 0.6);
+}
+
+.theme-fuze-stage .result-score {
+  font-style: italic;
+}
+
+.theme-fuze-stage .placement {
+  background: var(--fz-volt);
+  color: #04102e;
+}
+
+/* Results leave room for the sponsor strip in the corner. */
+.theme-fuze-stage.state-results .screen-layer,
+.theme-fuze-stage.state-attract .screen-layer,
+.theme-fuze-stage.state-mode_select .screen-layer {
+  padding-bottom: calc(var(--safe-margin) + 64px);
+}
+
+/* On-screen keyboard keys keep a readable dark style. */
+.theme-fuze-stage .osk-key {
+  background: rgb(14 34 100 / 0.9);
+  color: #fff;
+  border-color: rgb(120 160 255 / 0.35);
+}
+
+.theme-fuze-stage .player-entry-input {
+  background: rgb(2 8 32 / 0.9);
+  color: #fff;
+  border-color: var(--fz-edge);
+}
+
+.theme-fuze-stage .player-entry-input:focus {
+  border-color: var(--fz-volt);
+}
+
+.reduced-motion .sponsor-bar {
+  animation: none;
+}
+
+.hero-sub {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-heading);
+}
+
+.theme-fuze-stage .hero-sub {
+  color: #fff;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* The start panel sits clear of the header lockup. */
+.theme-fuze-stage .attract.has-hero {
+  margin-top: 48px;
+}
+
+.theme-fuze-stage .attract.has-hero .hero-logo {
+  width: min(100%, 440px);
+}

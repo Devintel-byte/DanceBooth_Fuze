@@ -4,26 +4,40 @@
   "productName": "FUZE Power Stage",
   "productNameAccent": "FUZE",
   "eventName": "FUZE",
-  "tagline": "Dance to power up the stage.",
+  "tagline": "Copy the moves. Light up the stage.",
+  "logo": "branding/fuze-festival-white.png",
+  "hero": {
+    "kicker": "Dance Machine",
+    "title": "The Voltage Moves"
+  },
+  "sponsor": {
+    "name": "Stanbic IBTC Pension Managers",
+    "logo": "branding/stanbic-ibtc-pension-managers.png",
+    "label": "Powered by"
+  },
+  "menuMusic": {
+    "file": "audio/fuze-theme-menu.mp3",
+    "volume": 0.35
+  },
   "colors": {
-    "brandOrange": "#9B5CFF",
-    "brandOrangeDark": "#4214A8",
-    "brandGold": "#00D8FF",
-    "brandGoldLight": "#B5F4FF",
-    "surfacePage": "#FFFFFF",
+    "brandOrange": "#4D86FF",
+    "brandOrangeDark": "#0050F0",
+    "brandGold": "#4FD8FF",
+    "brandGoldLight": "#C9F3FF",
+    "surfacePage": "#F4F7FF",
     "surfaceCard": "#FFFFFF",
-    "surfaceWarm": "#F1EDFF",
-    "textPrimary": "#120B2E",
-    "textSecondary": "#4A4470",
-    "borderSubtle": "#DCD6F2",
-    "stageBackground": "#070812",
-    "stagePanel": "#141633",
+    "surfaceWarm": "#E6EEFF",
+    "textPrimary": "#0A0F2E",
+    "textSecondary": "#3C4670",
+    "borderSubtle": "#CDD8F5",
+    "stageBackground": "#020820",
+    "stagePanel": "#0A1846",
     "textOnDark": "#FFFFFF"
   },
   "fonts": {
     "display": {
-      "family": "Plus Jakarta Sans",
-      "file": "branding/fonts/PlusJakartaSans-Variable-latin.woff2"
+      "family": "Barlow Condensed",
+      "file": "branding/fonts/BarlowCondensed-Bold.ttf"
     },
     "body": {
       "family": "Plus Jakarta Sans",
@@ -37,24 +51,16 @@
     "meterLabel": "FUZE energy"
   },
   "enabledRoutines": [
+    "fuze-theme",
     "unlock-me",
     "my-bebe",
     "the-hills",
     "afro-trap-fusion",
     "funkorama"
   ],
-  "enabledCharacters": [
-    "michelle",
-    "elizabeth",
-    "david",
-    "lewis",
-    "remy"
-  ],
+  "enabledCharacters": ["adaeze", "tunde", "zainab", "emeka"],
   "defaultDifficulty": "easy",
-  "modes": [
-    "single",
-    "duo"
-  ],
+  "modes": ["single", "duo"],
   "session": {
     "attractAfterIdleSec": 45,
     "selectionTimeoutSec": 30,

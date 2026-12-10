@@ -9,7 +9,11 @@ export class AudioEngine {
   private ctx: AudioContext | null = null;
   private buffers = new Map<string, AudioBuffer>();
   private source: AudioBufferSourceNode | null = null;
+  private sourceGain: GainNode | null = null;
   private gain: GainNode | null = null;
+  // Menu background music: its own looped source and gain, independent of the dance song.
+  private menuSource: AudioBufferSourceNode | null = null;
+  private menuGain: GainNode | null = null;
 
   get context(): AudioContext {
     if (!this.ctx) {
@@ -63,9 +67,33 @@ export class AudioEngine {
     const ctx = this.context;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(this.gain!);
+    // Own gain per song, so a shortened dance can fade out without touching UI cues.
+    const songGain = ctx.createGain();
+    src.connect(songGain).connect(this.gain!);
     src.start(Math.max(when, ctx.currentTime), Math.max(0, offset));
     this.source = src;
+    this.sourceGain = songGain;
+  }
+
+  /** Fades the song out over `sec` seconds, then stops it (a dance cut short by the operator's dance length). */
+  fadeOut(sec = 0.8): void {
+    const src = this.source;
+    const g = this.sourceGain;
+    if (!src || !g) return;
+    this.source = null;
+    this.sourceGain = null;
+    const t = this.context.currentTime;
+    g.gain.setValueAtTime(g.gain.value, t);
+    g.gain.linearRampToValueAtTime(0, t + sec);
+    try {
+      src.stop(t + sec + 0.02);
+    } catch {
+      // already stopped
+    }
+    src.onended = () => {
+      src.disconnect();
+      g.disconnect();
+    };
   }
 
   /** Idempotent. */
@@ -78,6 +106,53 @@ export class AudioEngine {
     }
     this.source.disconnect();
     this.source = null;
+    this.sourceGain?.disconnect();
+    this.sourceGain = null;
+  }
+
+  /**
+   * Menu background music: loops `buffer` quietly and fades its level to
+   * `level` (0..1) over `fadeSec`. Level 0 keeps the loop running silently,
+   * so un-muting or returning to the menus resumes smoothly.
+   */
+  menuMusic(buffer: AudioBuffer, level: number, fadeSec = 1.2): void {
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    const ctx = this.ctx;
+    if (!this.menuSource || this.menuSource.buffer !== buffer) {
+      this.stopMenuMusic();
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      src.connect(g).connect(this.gain!);
+      src.start();
+      this.menuSource = src;
+      this.menuGain = g;
+    }
+    const g = this.menuGain!.gain;
+    const t = ctx.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(Math.max(0, Math.min(1, level)), t + Math.max(0.01, fadeSec));
+  }
+
+  /** Current target of the menu music (0 when silent or not playing). */
+  get menuMusicLevel(): number {
+    return this.menuGain?.gain.value ?? 0;
+  }
+
+  stopMenuMusic(): void {
+    if (!this.menuSource) return;
+    try {
+      this.menuSource.stop();
+    } catch {
+      // already stopped
+    }
+    this.menuSource.disconnect();
+    this.menuGain?.disconnect();
+    this.menuSource = null;
+    this.menuGain = null;
   }
 
   /** Short note sequence for UI cues; volume 0 is a no-op. */
@@ -177,6 +252,7 @@ export class AudioEngine {
 
   async close(): Promise<void> {
     this.stop();
+    this.stopMenuMusic();
     this.buffers.clear();
     if (this.ctx) await this.ctx.close().catch(() => undefined);
     this.ctx = null;

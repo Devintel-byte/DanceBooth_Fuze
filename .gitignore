@@ -17,3 +17,6 @@ assets/tracking-models/*.task
 apps/desktop/test-results/
 # Original licensed MP3s (re-download from incompetech; see assets/audio/LICENSES.md)
 assets/audio/source/
+assets/characters/incoming/
+# Files retired by a clean-up, waiting to be sent to the Recycle Bin
+_to_delete/

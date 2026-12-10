@@ -492,3 +492,118 @@ input[type='range'] {
   font-size: 24px;
   color: var(--status-success);
 }
+
+/* ---------- Event settings ---------- */
+.event-settings .es-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.event-settings fieldset {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+}
+
+.event-settings legend {
+  padding: 0 4px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.event-settings input[type='text'] {
+  background: var(--surface-page);
+  color: var(--text-primary);
+  border: 1px solid var(--text-secondary);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.color-inputs {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.color-inputs input[type='color'] {
+  width: 44px;
+  height: 34px;
+  padding: 2px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 6px;
+  background: var(--surface-page);
+  cursor: pointer;
+}
+
+.color-inputs input[type='text'] {
+  width: 100px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+
+.es-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  color: #fff;
+}
+
+.es-preview-name {
+  font-weight: 800;
+  font-size: 16px;
+}
+
+.es-preview-button {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.es-preview-meter {
+  padding: 4px 10px;
+  border: 2px solid;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.es-logo {
+  display: grid;
+  place-items: center;
+  min-height: 90px;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px dashed var(--border-subtle);
+}
+
+.es-logo img {
+  max-width: 100%;
+  max-height: 80px;
+  object-fit: contain;
+}
+
+.field-warn {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--status-warning);
+}
+
+.field-warn li + li {
+  margin-top: 4px;
+}

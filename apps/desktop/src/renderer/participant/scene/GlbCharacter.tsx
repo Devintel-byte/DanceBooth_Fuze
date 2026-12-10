@@ -5,11 +5,22 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { sampleClipTimeline } from '@booth/choreography';
 import type { AnimationSegment, CharacterPreset, Palette } from '@booth/contracts';
 import { log } from '../../shared/booth';
-import { ClipPlayer, applyPalette, disposeObject, fitHipsToCharacter, loadClips, loadModel, retargetClips, type LoadedModel } from './glb';
+import {
+  ClipPlayer,
+  applyPalette,
+  disposeObject,
+  fitHipsToCharacter,
+  needsRigBake,
+  loadClipsWithRig,
+  loadModel,
+  retargetClips,
+  retargetToRig,
+  type LoadedModel,
+} from './glb';
 
 /** One load per URL; instances are skinned clones. Cleared on page unload. */
 const cache = new Map<string, Promise<LoadedModel>>();
-const clipCache = new Map<string, Promise<THREE.AnimationClip[]>>();
+const clipCache = new Map<string, Promise<{ clips: THREE.AnimationClip[]; rig: THREE.Object3D }>>();
 function loadCached(url: string): Promise<LoadedModel> {
   let p = cache.get(url);
   if (!p) {
@@ -19,14 +30,33 @@ function loadCached(url: string): Promise<LoadedModel> {
   }
   return p;
 }
-function loadClipsCached(url: string): Promise<THREE.AnimationClip[]> {
+function loadClipsCached(
+  url: string,
+): Promise<{ clips: THREE.AnimationClip[]; rig: THREE.Object3D }> {
   let p = clipCache.get(url);
   if (!p) {
-    p = loadClips(url);
+    p = loadClipsWithRig(url);
     p.catch(() => clipCache.delete(url));
     clipCache.set(url, p);
   }
   return p;
+}
+
+/** Clips baked onto a Character Creator skeleton, per character file and clip file (baking takes a moment). */
+const bakeCache = new Map<string, THREE.AnimationClip[]>();
+function bakedFor(
+  characterUrl: string,
+  clipUrl: string,
+  root: THREE.Object3D,
+  src: { clips: THREE.AnimationClip[]; rig: THREE.Object3D },
+): THREE.AnimationClip[] {
+  const key = `${characterUrl}|${clipUrl}`;
+  let baked = bakeCache.get(key);
+  if (!baked) {
+    baked = retargetToRig(root, src.rig, src.clips);
+    bakeCache.set(key, baked);
+  }
+  return baked;
 }
 
 export type CharacterDrive =
@@ -51,7 +81,12 @@ export interface GlbCharacterProps {
 export function GlbCharacter(props: GlbCharacterProps) {
   const rig = props.preset.rig;
   const url = `${props.assetBaseUrl}${props.preset.file}`;
-  const [model, setModel] = useState<{ root: THREE.Object3D; player: ClipPlayer; owned: THREE.Material[]; fit: number } | null>(null);
+  const [model, setModel] = useState<{
+    root: THREE.Object3D;
+    player: ClipPlayer;
+    owned: THREE.Material[];
+    fit: number;
+  } | null>(null);
   const celebrate = useRef<{ seq: number; until: number }>({ seq: 0, until: 0 });
   // Latest values for the loader without making them effect dependencies.
   const latest = useRef({ palette: props.palette, onError: props.onError });
@@ -61,15 +96,36 @@ export function GlbCharacter(props: GlbCharacterProps) {
 
   useEffect(() => {
     let cancelled = false;
-    let built: { root: THREE.Object3D; player: ClipPlayer; owned: THREE.Material[]; fit: number } | null = null;
-    Promise.all([loadCached(url), ...clipFiles.map((f) => loadClipsCached(`${props.assetBaseUrl}${f}`))])
+    let built: {
+      root: THREE.Object3D;
+      player: ClipPlayer;
+      owned: THREE.Material[];
+      fit: number;
+    } | null = null;
+    Promise.all([
+      loadCached(url),
+      ...clipFiles.map((f) => loadClipsCached(`${props.assetBaseUrl}${f}`)),
+    ])
       .then(([gltf, ...extra]) => {
         if (cancelled) return;
         const root = cloneSkinned(gltf.scene);
         const owned = applyPalette(root, rig.materialSlots, latest.current.palette);
         // Clips may come from a skeleton with a different bone-name prefix: bind them to this one.
-        const clips = fitHipsToCharacter(root, retargetClips(root, [...gltf.animations, ...extra.flat()]), rig.clips.idle);
-        built = { root, player: new ClipPlayer(root, clips), owned, fit: rig.heightM ? autoScale(root, rig.heightM) : rig.scale };
+        // Character Creator and Biped (Rocketbox) rigs have other bone names, axes and rest poses: clips are baked onto them.
+        const fileClips = needsRigBake(root)
+          ? extra.flatMap((e, i) => bakedFor(url, clipFiles[i]!, root, e))
+          : extra.flatMap((e) => e.clips);
+        const clips = fitHipsToCharacter(
+          root,
+          retargetClips(root, [...gltf.animations, ...fileClips]),
+          rig.clips.idle,
+        );
+        built = {
+          root,
+          player: new ClipPlayer(root, clips),
+          owned,
+          fit: rig.heightM ? autoScale(root, rig.heightM) : rig.scale,
+        };
         setModel(built);
       })
       .catch((e: unknown) => {
@@ -87,7 +143,17 @@ export function GlbCharacter(props: GlbCharacterProps) {
       }
       setModel(null);
     };
-  }, [url, clipFiles, props.assetBaseUrl, props.preset.id, props.palette.id, rig.materialSlots, rig.clips.idle, rig.heightM, rig.scale]);
+  }, [
+    url,
+    clipFiles,
+    props.assetBaseUrl,
+    props.preset.id,
+    props.palette.id,
+    rig.materialSlots,
+    rig.clips.idle,
+    rig.heightM,
+    rig.scale,
+  ]);
 
   useFrame(({ clock }) => {
     if (!model) return;
@@ -140,5 +206,13 @@ export async function clearCharacterCache(): Promise<void> {
     }
   }
   cache.clear();
+  for (const p of clipCache.values()) {
+    try {
+      disposeObject((await p).rig);
+    } catch {
+      // failed loads have nothing to free
+    }
+  }
   clipCache.clear();
+  bakeCache.clear();
 }

@@ -44,11 +44,323 @@ export interface RigValidation {
 }
 
 /**
+ * Reallusion Character Creator (CC3/CC4) bone names (after the "CC_Base_"
+ * prefix) and the Mixamo-style canonical name each one plays.
+ */
+const CC_BONES: Record<string, string> = {
+  Hip: 'Hips',
+  Waist: 'Spine',
+  Spine01: 'Spine1',
+  Spine02: 'Spine2',
+  NeckTwist01: 'Neck',
+  Head: 'Head',
+};
+for (const [side, S] of [
+  ['L', 'Left'],
+  ['R', 'Right'],
+] as const) {
+  Object.assign(CC_BONES, {
+    [`${side}_Clavicle`]: `${S}Shoulder`,
+    [`${side}_Upperarm`]: `${S}Arm`,
+    [`${side}_Forearm`]: `${S}ForeArm`,
+    [`${side}_Hand`]: `${S}Hand`,
+    [`${side}_Thigh`]: `${S}UpLeg`,
+    [`${side}_Calf`]: `${S}Leg`,
+    [`${side}_Foot`]: `${S}Foot`,
+    [`${side}_ToeBase`]: `${S}ToeBase`,
+  });
+  for (const [cc, mx] of [
+    ['Thumb', 'Thumb'],
+    ['Index', 'Index'],
+    ['Mid', 'Middle'],
+    ['Ring', 'Ring'],
+    ['Pinky', 'Pinky'],
+  ] as const)
+    for (const n of [1, 2, 3]) CC_BONES[`${side}_${cc}${n}`] = `${S}Hand${mx}${n}`;
+}
+
+const CC_NAME = /(?:^|[^A-Za-z0-9])?CC_Base_([A-Za-z0-9_]+)$/;
+
+/**
+ * 3ds Max Biped bone names (after "Bip01" plus a space or underscore), as used
+ * by the Microsoft Rocketbox avatars, and the Mixamo-style name each plays.
+ */
+const BIPED_BONES: Record<string, string> = {
+  Pelvis: 'Hips',
+  Spine: 'Spine',
+  Spine1: 'Spine1',
+  Spine2: 'Spine2',
+  Neck: 'Neck',
+  Head: 'Head',
+};
+for (const [side, S] of [
+  ['L', 'Left'],
+  ['R', 'Right'],
+] as const) {
+  Object.assign(BIPED_BONES, {
+    [`${side}_Clavicle`]: `${S}Shoulder`,
+    [`${side}_UpperArm`]: `${S}Arm`,
+    [`${side}_Forearm`]: `${S}ForeArm`,
+    [`${side}_Hand`]: `${S}Hand`,
+    [`${side}_Thigh`]: `${S}UpLeg`,
+    [`${side}_Calf`]: `${S}Leg`,
+    [`${side}_Foot`]: `${S}Foot`,
+    [`${side}_Toe0`]: `${S}ToeBase`,
+  });
+  ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'].forEach((f, i) => {
+    BIPED_BONES[`${side}_Finger${i}`] = `${S}Hand${f}1`;
+    BIPED_BONES[`${side}_Finger${i}1`] = `${S}Hand${f}2`;
+    BIPED_BONES[`${side}_Finger${i}2`] = `${S}Hand${f}3`;
+  });
+}
+
+const BIPED_NAME = /^Bip01[ _](.+)$/;
+
+/**
  * Strips exporter prefixes from bone names: "mixamorig:", "mixamorig" and the
  * numbered variants some Mixamo characters use ("mixamorig4:", "mixamorig12").
+ * Character Creator bones ("CC_Base_L_Upperarm") get their Mixamo-style name
+ * ("LeftArm"); CC bones with no Mixamo counterpart (twist bones, pelvis) keep
+ * their own name.
  */
 export function canonicalBoneName(name: string): string {
+  const cc = CC_NAME.exec(name);
+  if (cc) return CC_BONES[cc[1]!] ?? name;
+  const bip = BIPED_NAME.exec(name);
+  if (bip) return BIPED_BONES[bip[1]!.replace(/ /g, '_')] ?? name;
   return name.replace(/^mixamorig\d*[:_]?/i, '');
+}
+
+/**
+ * True for skeletons whose bone names, axes and rest pose differ from Mixamo's:
+ * Reallusion Character Creator (CC_Base_*) and 3ds Max Biped (Bip01_*, e.g.
+ * Microsoft Rocketbox). Clips are baked onto these with retargetToRig.
+ */
+export function needsRigBake(root: THREE.Object3D): boolean {
+  let found = false;
+  root.traverse((o) => {
+    if (!found && (/CC_Base_Hip$/.test(o.name) || /^Bip01[ _]Pelvis$/.test(o.name))) found = true;
+  });
+  return found;
+}
+
+/** The bone each canonical bone points at (its direction runs from the bone to this child). */
+const AIM_CHILD: Record<string, string> = {
+  Hips: 'Spine',
+  Spine: 'Spine1',
+  Spine1: 'Spine2',
+  Spine2: 'Neck',
+  Neck: 'Head',
+};
+for (const S of ['Left', 'Right']) {
+  Object.assign(AIM_CHILD, {
+    [`${S}Shoulder`]: `${S}Arm`,
+    [`${S}Arm`]: `${S}ForeArm`,
+    [`${S}ForeArm`]: `${S}Hand`,
+    [`${S}Hand`]: `${S}HandMiddle1`,
+    [`${S}UpLeg`]: `${S}Leg`,
+    [`${S}Leg`]: `${S}Foot`,
+    [`${S}Foot`]: `${S}ToeBase`,
+  });
+  for (const f of ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']) {
+    AIM_CHILD[`${S}Hand${f}1`] = `${S}Hand${f}2`;
+    AIM_CHILD[`${S}Hand${f}2`] = `${S}Hand${f}3`;
+  }
+}
+
+function bonesByCanonical(root: THREE.Object3D): Map<string, THREE.Object3D> {
+  const out = new Map<string, THREE.Object3D>();
+  root.traverse((o) => {
+    if (!(o as THREE.Bone).isBone && !/CC_Base_|mixamorig|^Bip01/i.test(o.name)) return;
+    const key = canonicalBoneName(o.name);
+    if (!out.has(key)) out.set(key, o);
+  });
+  return out;
+}
+
+const worldPos = (o: THREE.Object3D) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);
+const worldQuat = (o: THREE.Object3D) => o.getWorldQuaternion(new THREE.Quaternion());
+
+/**
+ * Bakes clips recorded on one skeleton (`source`, e.g. the T-posed skeleton in
+ * a Mixamo animation file) onto a skeleton with different bone names, bone
+ * axes and rest pose (`target`, e.g. an A-posed Character Creator rig).
+ *
+ * Each frame, every bone's world-space rotation away from the source rest
+ * pose is applied to the target bone's rest pose, after first swinging the
+ * target rest bone to point the same way as the source rest bone (so an
+ * A-pose arm and a T-pose arm start from the same direction). Hips travel is
+ * scaled by the ratio of the two hips heights. The result plays on the
+ * target with ordinary per-bone tracks.
+ */
+export function retargetToRig(
+  target: THREE.Object3D,
+  source: THREE.Object3D,
+  clips: readonly THREE.AnimationClip[],
+  fps = 30,
+): THREE.AnimationClip[] {
+  const src = bonesByCanonical(source);
+  const tgt = bonesByCanonical(target);
+  // Mapped bones, parents first (target traversal order).
+  const pairs: { key: string; s: THREE.Object3D; t: THREE.Object3D }[] = [];
+  target.traverse((o) => {
+    const key = canonicalBoneName(o.name);
+    const s = src.get(key);
+    if (s && tgt.get(key) === o) pairs.push({ key, s, t: o });
+  });
+  if (!pairs.some((p) => p.key === 'Hips')) return [];
+
+  const restLocal = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
+  target.traverse((o) => restLocal.set(o, { q: o.quaternion.clone(), p: o.position.clone() }));
+  const srcRestLocal = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
+  source.traverse((o) => srcRestLocal.set(o, { q: o.quaternion.clone(), p: o.position.clone() }));
+  const restoreTarget = () => {
+    for (const [o, r] of restLocal) {
+      o.quaternion.copy(r.q);
+      o.position.copy(r.p);
+    }
+    target.updateMatrixWorld(true);
+  };
+  const restoreSource = () => {
+    for (const [o, r] of srcRestLocal) {
+      o.quaternion.copy(r.q);
+      o.position.copy(r.p);
+    }
+    source.updateMatrixWorld(true);
+  };
+  restoreSource();
+  restoreTarget();
+
+  // Facing: rotate source-world motion into the target's world (about +Y), from the hip-to-hip axis.
+  const lateral = (m: Map<string, THREE.Object3D>) => {
+    const l = m.get('LeftUpLeg');
+    const r = m.get('RightUpLeg');
+    if (!l || !r) return null;
+    const v = worldPos(l).sub(worldPos(r));
+    v.y = 0;
+    return v.lengthSq() > 1e-12 ? v.normalize() : null;
+  };
+  const ls = lateral(src);
+  const lt = lateral(tgt);
+  const yaw = ls && lt ? new THREE.Quaternion().setFromUnitVectors(ls, lt) : new THREE.Quaternion();
+  const yawInv = yaw.clone().invert();
+
+  const ground = (root: THREE.Object3D) => {
+    const box = new THREE.Box3();
+    root.traverse((o) => {
+      if (o !== root) box.expandByPoint(worldPos(o));
+    });
+    return box.min.y;
+  };
+  const sHips = src.get('Hips')!;
+  const tHips = tgt.get('Hips')!;
+  const sHipsH = worldPos(sHips).y - ground(source);
+  const tHipsH = worldPos(tHips).y - ground(target);
+  const hipScale = sHipsH > 1e-6 && tHipsH > 1e-6 ? tHipsH / sHipsH : 1;
+
+  // Rest data per pair: source rest world rotation, target aligned rest world rotation.
+  const info = new Map<
+    string,
+    { RsInv: THREE.Quaternion; RtAligned: THREE.Quaternion; swing: THREE.Quaternion }
+  >();
+  for (const p of pairs) {
+    const Rs = worldQuat(p.s);
+    const Rt = worldQuat(p.t);
+    let swing: THREE.Quaternion | null = null;
+    const child = AIM_CHILD[p.key];
+    const sc = child ? src.get(child) : undefined;
+    const tc = child ? tgt.get(child) : undefined;
+    if (sc && tc) {
+      const ds = worldPos(sc).sub(worldPos(p.s)).applyQuaternion(yaw);
+      const dt = worldPos(tc).sub(worldPos(p.t));
+      if (ds.lengthSq() > 1e-12 && dt.lengthSq() > 1e-12)
+        swing = new THREE.Quaternion().setFromUnitVectors(dt.normalize(), ds.normalize());
+    }
+    if (!swing) {
+      // No aim child (head, toes, finger tips): inherit the nearest mapped parent's swing.
+      let par = p.t.parent;
+      while (par && !swing) {
+        const k = canonicalBoneName(par.name);
+        const pi = info.get(k);
+        if (pi && tgt.get(k) === par) swing = pi.swing;
+        par = par.parent;
+      }
+    }
+    swing ??= new THREE.Quaternion();
+    info.set(p.key, { RsInv: Rs.clone().invert(), RtAligned: swing.clone().multiply(Rt), swing });
+  }
+  const sHipsRest = worldPos(sHips);
+  const tHipsRest = worldPos(tHips);
+
+  const out: THREE.AnimationClip[] = [];
+  const mixer = new THREE.AnimationMixer(source);
+  const D = new THREE.Quaternion();
+  const W = new THREE.Quaternion();
+  const parentQ = new THREE.Quaternion();
+  for (const clip of clips) {
+    restoreSource();
+    const action = mixer.clipAction(clip);
+    action.play();
+    const n = Math.max(2, Math.ceil(clip.duration * fps) + 1);
+    const times = new Float32Array(n);
+    const qv = new Map<string, Float32Array>(pairs.map((p) => [p.key, new Float32Array(n * 4)]));
+    const hv = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const t = Math.min(clip.duration, i / fps);
+      times[i] = t;
+      mixer.setTime(t);
+      source.updateMatrixWorld(true);
+      for (const p of pairs) {
+        const e = info.get(p.key)!;
+        // World delta of the source bone from its rest, expressed in the target's facing.
+        D.copy(worldQuat(p.s)).multiply(e.RsInv);
+        D.premultiply(yaw).multiply(yawInv);
+        W.copy(D).multiply(e.RtAligned);
+        if (p.t.parent) {
+          p.t.parent.updateWorldMatrix(true, false);
+          p.t.parent.getWorldQuaternion(parentQ);
+          p.t.quaternion.copy(parentQ.invert().multiply(W));
+        } else p.t.quaternion.copy(W);
+        p.t.updateMatrixWorld(true);
+        const arr = qv.get(p.key)!;
+        const q = p.t.quaternion;
+        // Keep consecutive keys in the same hemisphere so interpolation takes the short way.
+        if (
+          i > 0 &&
+          arr[(i - 1) * 4]! * q.x +
+            arr[(i - 1) * 4 + 1]! * q.y +
+            arr[(i - 1) * 4 + 2]! * q.z +
+            arr[(i - 1) * 4 + 3]! * q.w <
+            0
+        )
+          q.set(-q.x, -q.y, -q.z, -q.w);
+        arr.set([q.x, q.y, q.z, q.w], i * 4);
+      }
+      // Hips travel.
+      const dp = worldPos(sHips).sub(sHipsRest).applyQuaternion(yaw).multiplyScalar(hipScale);
+      const wp = tHipsRest.clone().add(dp);
+      const lp = tHips.parent ? tHips.parent.worldToLocal(wp) : wp;
+      hv.set([lp.x, lp.y, lp.z], i * 3);
+    }
+    action.stop();
+    mixer.uncacheAction(clip);
+    const tracks: THREE.KeyframeTrack[] = pairs.map(
+      (p) =>
+        new THREE.QuaternionKeyframeTrack(
+          `${p.t.name}.quaternion`,
+          Array.from(times),
+          Array.from(qv.get(p.key)!),
+        ),
+    );
+    tracks.push(
+      new THREE.VectorKeyframeTrack(`${tHips.name}.position`, Array.from(times), Array.from(hv)),
+    );
+    out.push(new THREE.AnimationClip(clip.name, clip.duration, tracks));
+    restoreTarget();
+  }
+  mixer.uncacheRoot(source);
+  restoreSource();
+  return out;
 }
 
 /**
@@ -57,7 +369,10 @@ export function canonicalBoneName(name: string): string {
  * "mixamorig4:Hips"). Track names are rewritten to the target's actual bone
  * names; clips that already match are returned unchanged.
  */
-export function retargetClips(root: THREE.Object3D, clips: readonly THREE.AnimationClip[]): THREE.AnimationClip[] {
+export function retargetClips(
+  root: THREE.Object3D,
+  clips: readonly THREE.AnimationClip[],
+): THREE.AnimationClip[] {
   const actual = new Map<string, string>();
   const present = new Set<string>();
   root.traverse((o) => {
@@ -129,7 +444,8 @@ function findBone(root: THREE.Object3D, name: string): THREE.Object3D | null {
 /** Returns bone names in the map that the model does not contain. */
 export function validateBoneMap(root: THREE.Object3D, map: BoneMap): string[] {
   const missing: string[] = [];
-  for (const pair of Object.values(map)) for (const n of pair ?? []) if (!findBone(root, n)) missing.push(n);
+  for (const pair of Object.values(map))
+    for (const n of pair ?? []) if (!findBone(root, n)) missing.push(n);
   return [...new Set(missing)];
 }
 
@@ -149,7 +465,10 @@ function fileStem(nameOrUrl: string): string {
  * file they came from ("Samba Dancing.fbx" -> "Samba Dancing"), and empty
  * clips (FBX "Take 001") are dropped.
  */
-export function normaliseClips(clips: readonly THREE.AnimationClip[], source: string): THREE.AnimationClip[] {
+export function normaliseClips(
+  clips: readonly THREE.AnimationClip[],
+  source: string,
+): THREE.AnimationClip[] {
   const real = clips.filter((c) => c.duration > 0 && c.tracks.length > 0);
   return real.map((c, i) => {
     if (c.name !== 'mixamo.com' && !/^Take \d+$/.test(c.name)) return c;
@@ -180,7 +499,7 @@ export function stripRootMotion(clip: THREE.AnimationClip): THREE.AnimationClip 
 /**
  * Mixamo clips store the hips position in the units of the skeleton they
  * were exported on. Played on a character of a different size (e.g. clips
- * made on Michelle, hips 103 cm, played on Remy, hips 209 units) the body
+ * recorded on a character with hips at 103 cm, played on one at 209 units) the body
  * would sink or float. This rescales hips translation by the ratio of the
  * character's rest hips height to the hips height in its standing idle clip.
  * Returns new clips (cloned only when scaling is needed; cached clips are
@@ -196,7 +515,8 @@ export function fitHipsToCharacter(
     if (!hips && canonicalBoneName(o.name) === 'Hips') hips = o;
   });
   const idle = clips.find((c) => c.name === idleClip);
-  const hipsTrack = (c: THREE.AnimationClip) => c.tracks.find((t) => /Hips\.position$/.test(t.name) && t.getValueSize() === 3);
+  const hipsTrack = (c: THREE.AnimationClip) =>
+    c.tracks.find((t) => /Hips\.position$/.test(t.name) && t.getValueSize() === 3);
   const idleTrack = idle && hipsTrack(idle);
   const restY = (hips as THREE.Object3D | null)?.position.y ?? 0;
   if (!idleTrack || restY <= 0) return [...clips];
@@ -219,13 +539,20 @@ export function fitHipsToCharacter(
 function parseByType(data: ArrayBuffer, source: string): Promise<LoadedModel> {
   if (/\.fbx$/i.test(source)) {
     const group = new FBXLoader().parse(data, '');
-    return Promise.resolve({ scene: group, animations: normaliseClips(group.animations, source).map(stripRootMotion) });
+    return Promise.resolve({
+      scene: group,
+      animations: normaliseClips(group.animations, source).map(stripRootMotion),
+    });
   }
   return new Promise((resolve, reject) =>
     new GLTFLoader().parse(
       data,
       '',
-      (g: GLTF) => resolve({ scene: g.scene, animations: normaliseClips(g.animations, source).map(stripRootMotion) }),
+      (g: GLTF) =>
+        resolve({
+          scene: g.scene,
+          animations: normaliseClips(g.animations, source).map(stripRootMotion),
+        }),
       reject,
     ),
   );
@@ -243,11 +570,12 @@ export async function loadModel(url: string): Promise<LoadedModel> {
   return parseByType(await res.arrayBuffer(), url);
 }
 
-/** Loads animation clips from a GLB or FBX (e.g. a Mixamo "without skin" export). */
-export async function loadClips(url: string): Promise<THREE.AnimationClip[]> {
+/** Loads animation clips (e.g. a Mixamo "without skin" FBX) with the skeleton they were recorded on. */
+export async function loadClipsWithRig(
+  url: string,
+): Promise<{ clips: THREE.AnimationClip[]; rig: THREE.Object3D }> {
   const model = await loadModel(url);
-  disposeObject(model.scene);
-  return model.animations;
+  return { clips: model.animations, rig: model.scene };
 }
 
 /**
@@ -369,7 +697,11 @@ export function disposeObject(root: THREE.Object3D): void {
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (mesh.geometry) mesh.geometry.dispose();
-    const mats = Array.isArray(mesh.material) ? mesh.material : mesh.material ? [mesh.material] : [];
+    const mats = Array.isArray(mesh.material)
+      ? mesh.material
+      : mesh.material
+        ? [mesh.material]
+        : [];
     for (const m of mats) {
       for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
       m.dispose();

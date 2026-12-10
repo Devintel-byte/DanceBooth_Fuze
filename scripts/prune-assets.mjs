@@ -53,7 +53,8 @@ for (const f of list('routines', /\.json$/i)) {
     continue;
   }
   used.add(norm(r.audio.file));
-  if (r.animation?.kind === 'glb-timeline') for (const c of r.animation.clipFiles ?? []) used.add(norm(c));
+  if (r.animation?.kind === 'glb-timeline')
+    for (const c of r.animation.clipFiles ?? []) used.add(norm(c));
 }
 used.add(norm('audio/dev-groove-120bpm.wav'));
 // Replay fixtures: the demo fixture and the dev routine's (tests).
@@ -68,12 +69,20 @@ const candidates = [
   ...list('fixtures', /\.json$/i),
 ];
 // Retired with the move to FUZE Power Stage: the Maltina profile and logo.
-const RETIRED = ['profiles/dev-showcase.json', 'branding/danceoff-logo.svg', 'profiles/maltina.json', 'branding/maltina.png'].filter((f) => existsSync(path.join(assets, f)));
+const RETIRED = [
+  'profiles/dev-showcase.json',
+  'branding/danceoff-logo.svg',
+  'profiles/maltina.json',
+  'branding/maltina.png',
+].filter((f) => existsSync(path.join(assets, f)));
 const unused = [...RETIRED, ...unusedRoutines, ...candidates.filter((f) => !used.has(norm(f)))];
 // Folders of removed GLB characters (e.g. characters/robot-expressive/).
-for (const name of existsSync(path.join(assets, 'characters')) ? readdirSync(path.join(assets, 'characters')) : []) {
+for (const name of existsSync(path.join(assets, 'characters'))
+  ? readdirSync(path.join(assets, 'characters'))
+  : []) {
   const rel = `characters/${name}`;
-  if (name === 'thumbs' || !statSync(path.join(assets, rel)).isDirectory()) continue;
+  if (name === 'thumbs' || name === 'incoming' || !statSync(path.join(assets, rel)).isDirectory())
+    continue;
   if (![...used].some((u) => u.startsWith(norm(rel) + path.sep))) unused.push(rel);
 }
 

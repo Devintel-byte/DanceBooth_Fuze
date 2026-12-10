@@ -82,3 +82,20 @@ describe('session dances', () => {
     expect(pickDance(1, 0, rnd)).toBe(0);
   });
 });
+
+describe('trimToLength (operator dance length)', () => {
+  it('cuts the song and drops moves too close to the cut; 0 or longer keeps the dance', async () => {
+    const { trimToLength, TRIM_JUDGE_MARGIN_SEC } = await import('./variations');
+    const routine = {
+      durationSec: 45,
+      moves: [5, 10, 20, 29.5, 30, 40].map((timeSec) => ({ timeSec, judged: true, pose: {} })),
+    } as unknown as Parameters<typeof trimToLength>[0];
+    const t = trimToLength(routine, 30);
+    expect(t.durationSec).toBe(30);
+    expect(t.moves.map((m) => m.timeSec)).toEqual([5, 10, 20].filter((x) => x <= 30 - TRIM_JUDGE_MARGIN_SEC));
+    expect(trimToLength(routine, 0)).toBe(routine);
+    expect(trimToLength(routine, 60)).toBe(routine);
+    // Never left without a move.
+    expect(trimToLength(routine, 2).moves.length).toBe(1);
+  });
+});

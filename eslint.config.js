@@ -9,6 +9,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/.vite/**',
       '**/out/**',
+      '_to_delete/**',
       'assets/**',
       'coverage/**',
     ],

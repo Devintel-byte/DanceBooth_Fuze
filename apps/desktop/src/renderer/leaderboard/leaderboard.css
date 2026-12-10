@@ -10,7 +10,8 @@ body {
   padding: var(--safe-margin);
   gap: var(--space-4);
   background:
-    radial-gradient(80vw 60vh at 50% -10%, rgba(243, 107, 33, 0.28), transparent 70%),
+    repeating-linear-gradient(115deg, color-mix(in srgb, var(--brand-orange) 10%, transparent) 0 2px, transparent 2px 64px),
+    radial-gradient(80vw 60vh at 50% -10%, color-mix(in srgb, var(--brand-orange-dark) 45%, transparent), transparent 70%),
     var(--stage-background);
 }
 
@@ -29,12 +30,10 @@ body {
 
 .lb-logo {
   display: block;
-  height: 120px;
+  height: 110px;
   width: auto;
-  object-view-box: inset(15% 1% 15% 1%);
-  padding: 8px 12px;
-  border-radius: 16px;
-  background: #ffffff;
+  /* Event logos are supplied in a version that reads on the dark stage colour. */
+  filter: drop-shadow(0 8px 24px color-mix(in srgb, var(--brand-orange-dark) 60%, transparent));
 }
 
 .wordmark.lb-wordmark {
@@ -46,6 +45,8 @@ body {
 
 .lb-head h1 {
   margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: var(--fs-title);
@@ -72,20 +73,23 @@ body {
   align-items: center;
   gap: var(--space-2);
   min-height: 64px;
-  padding: 0 var(--space-3);
-  border-radius: var(--radius);
-  background: var(--stage-panel);
+  padding: 0 var(--space-4);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--brand-orange-dark) 35%, var(--stage-panel)), var(--stage-panel));
+  border-left: 4px solid var(--brand-orange);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%);
   font-size: var(--fs-instruction);
 }
 
 .lb-row.rank-1 {
-  background: var(--brand-gold);
+  background: linear-gradient(90deg, var(--brand-gold), var(--brand-gold-light));
+  border-left-color: #ffffff;
   color: var(--text-primary);
 }
 
 .lb-row.rank-2,
 .lb-row.rank-3 {
-  border: 2px solid var(--brand-gold);
+  border-left-color: var(--brand-gold);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--brand-gold) 70%, transparent);
 }
 
 .lb-rank,
@@ -124,9 +128,34 @@ body {
 }
 
 .lb-foot {
-  text-align: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
   font-size: 16px;
+}
+
+.lb-foot > span:first-child {
   opacity: 0.75;
+}
+
+.lb-sponsor {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.lb-sponsor-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.lb-sponsor img {
+  height: 52px;
+  width: auto;
 }
 
 .lb-id {
