@@ -36,12 +36,22 @@
   },
   "fonts": {
     "display": {
-      "family": "Barlow Condensed",
-      "file": "branding/fonts/BarlowCondensed-Bold.ttf"
+      "family": "BentonSans Condensed",
+      "faces": [
+        { "file": "fonts/bentonsans/BentonSans-Condensed-Medium.otf", "weight": 500 },
+        { "file": "fonts/bentonsans/BentonSans-Condensed-Bold.otf", "weight": 700 },
+        { "file": "fonts/bentonsans/BentonSans-Condensed-Black.otf", "weight": 900 }
+      ]
     },
     "body": {
-      "family": "Plus Jakarta Sans",
-      "file": "branding/fonts/PlusJakartaSans-Variable-latin.woff2"
+      "family": "BentonSans",
+      "faces": [
+        { "file": "fonts/bentonsans/BentonSans-Light.otf", "weight": 300 },
+        { "file": "fonts/bentonsans/BentonSans-Regular.otf", "weight": 400 },
+        { "file": "fonts/bentonsans/BentonSans-Medium.otf", "weight": 500 },
+        { "file": "fonts/bentonsans/BentonSans-Bold.otf", "weight": 700 },
+        { "file": "fonts/bentonsans/BentonSans-Black.otf", "weight": 900 }
+      ]
     }
   },
   "stageTheme": "fuze-stage",

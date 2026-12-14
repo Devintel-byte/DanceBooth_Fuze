@@ -92,7 +92,8 @@ packages/
   diagnostics/         rolling stats, log retention planning
 assets/                content served at runtime via booth-asset://
   profiles/            event profile (fuze)
-  branding/            logos and fonts
+  branding/            logos
+  fonts/bentonsans/    brand font (BentonSans, one .otf per weight)
   characters/          Mixamo characters, catalog.json, portraits
   animations/mixamo/   dance clips
   audio/               song excerpts, music.json, tracks.json (source/ is not committed)

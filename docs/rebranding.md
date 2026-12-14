@@ -7,26 +7,26 @@ profile; no code changes are needed.
 
 ## What a profile controls
 
-| Field                         | What it does                                                                                                                                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                          | Profile id (lowercase, dashes). Also the **event id** stored with each session in the local session log                                           |
-| `productName`                 | App name in the header, operator console title and window titles (max 40 characters)                                                              |
-| `productNameAccent`           | Optional part of `productName` drawn in the brand orange, e.g. `"FUZE"` in `"FUZE Power Stage"`                                                   |
-| `eventName`                   | Shown in the operator console and used in the logo's alt text                                                                                     |
-| `tagline`                     | Line under "Feel the beat." on the attract screen                                                                                                 |
-| `logo`                        | Optional logo file, e.g. `"branding/fuze.png"` (FUZE has none yet). Shown top-right on the participant screens                                    |
-| `colors`                      | The 13 theme colours (see below)                                                                                                                  |
-| `fonts.display`, `fonts.body` | Font family and a local font file (`.woff2`/`.ttf`)                                                                                               |
-| `stageTheme`                  | `dance-studio`, `neon-club` or `fuze-stage` (the festival stage that powers up)                                                                   |
-| `experience`                  | `dance-off` (points per move, default) or `energy` (players fill a shared energy meter; see [decision 0008](decisions/0008-energy-experience.md)) |
-| `energy.fullChargeShare`      | Energy only: share of a song's moves that, all matched, fill the meter (default `0.75`; higher = harder)                                          |
-| `energy.meterLabel`           | Energy only: meter heading, e.g. `"FUZE energy"`                                                                                                  |
-| `enabledRoutines`             | Songs offered at this event (the first plays behind the attract screen)                                                                           |
-| `enabledCharacters`           | Characters offered at this event, in display order                                                                                                |
-| `homeCharacter`               | Optional: the character dancing on the start and mode screens (must be in `enabledCharacters`). FUZE: `adaeze`                                    |
-| `defaultDifficulty`, `modes`  | `easy`/`normal`/`hard`; `single` and/or `duo`                                                                                                     |
-| `session`                     | Timeouts (attract, selection, calibration, tutorial, countdown, results, tracking loss)                                                           |
-| `results.tiers`               | Result titles and messages by score                                                                                                               |
+| Field                         | What it does                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`                          | Profile id (lowercase, dashes). Also the **event id** stored with each session in the local session log                                            |
+| `productName`                 | App name in the header, operator console title and window titles (max 40 characters)                                                               |
+| `productNameAccent`           | Optional part of `productName` drawn in the brand orange, e.g. `"FUZE"` in `"FUZE Power Stage"`                                                    |
+| `eventName`                   | Shown in the operator console and used in the logo's alt text                                                                                      |
+| `tagline`                     | Line under "Feel the beat." on the attract screen                                                                                                  |
+| `logo`                        | Optional logo file, e.g. `"branding/fuze.png"` (FUZE has none yet). Shown top-right on the participant screens                                     |
+| `colors`                      | The 13 theme colours (see below)                                                                                                                   |
+| `fonts.display`, `fonts.body` | Font family plus a local font file (`file`, e.g. a variable `.woff2`) or one file per weight (`faces: [{ file, weight }]`, `.otf`/`.ttf`/`.woff2`) |
+| `stageTheme`                  | `dance-studio`, `neon-club` or `fuze-stage` (the festival stage that powers up)                                                                    |
+| `experience`                  | `dance-off` (points per move, default) or `energy` (players fill a shared energy meter; see [decision 0008](decisions/0008-energy-experience.md))  |
+| `energy.fullChargeShare`      | Energy only: share of a song's moves that, all matched, fill the meter (default `0.75`; higher = harder)                                           |
+| `energy.meterLabel`           | Energy only: meter heading, e.g. `"FUZE energy"`                                                                                                   |
+| `enabledRoutines`             | Songs offered at this event (the first plays behind the attract screen)                                                                            |
+| `enabledCharacters`           | Characters offered at this event, in display order                                                                                                 |
+| `homeCharacter`               | Optional: the character dancing on the start and mode screens (must be in `enabledCharacters`). FUZE: `adaeze`                                     |
+| `defaultDifficulty`, `modes`  | `easy`/`normal`/`hard`; `single` and/or `duo`                                                                                                      |
+| `session`                     | Timeouts (attract, selection, calibration, tutorial, countdown, results, tracking loss)                                                            |
+| `results.tiers`               | Result titles and messages by score                                                                                                                |
 
 ## Quick changes from the operator console
 
@@ -75,8 +75,9 @@ profile: the dev showcase or Maltina) start on `fuze`.
    3:1 for large numerals). A brand colour that is too light for white text needs a darker shade for `brandOrangeDark`; keep the exact
    brand colour in `brandOrange`.
 
-5. **Fonts:** put the font file in `assets/branding/fonts/` with its licence file, and
-   set `fonts`. The app works offline, so the file must be local (Google Fonts are
+5. **Fonts:** put the font files in `assets/fonts/<family>/` with their licence, and
+   set `fonts` (see `assets/profiles/fuze.json`: BentonSans, one file per weight).
+   File names may not contain spaces. The app works offline, so the file must be local (Google Fonts are
    available as `.woff2` from the font's repository or the Fontsource npm packages).
    Letters the font lacks fall back to Segoe UI.
 6. Choose `enabledRoutines` and `enabledCharacters`.

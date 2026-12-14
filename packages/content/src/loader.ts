@@ -163,7 +163,8 @@ export function loadContent(assetsRoot: string, opts: { verifyIntegrity?: boolea
     if (p.homeCharacter && !p.enabledCharacters.includes(p.homeCharacter)) {
       issues.push({ file: `profiles/${p.id}`, message: `home character is not an enabled character: ${p.homeCharacter}` });
     }
-    for (const ref of [p.logo, p.sponsor?.logo, p.menuMusic?.file, p.fonts.display.file, p.fonts.body.file]) {
+    const fontFiles = [p.fonts.display, p.fonts.body].flatMap((r) => [r.file, ...(r.faces ?? []).map((f) => f.file)]);
+    for (const ref of [p.logo, p.sponsor?.logo, p.menuMusic?.file, ...fontFiles]) {
       if (!ref) continue;
       const abs = resolveAssetPath(assetsRoot, ref);
       if (!abs || !existsSync(abs)) issues.push({ file: `profiles/${p.id}`, message: `missing asset: ${ref}` });

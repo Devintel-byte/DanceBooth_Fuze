@@ -33,8 +33,8 @@
   --player-1: var(--brand-orange);
   --player-2: var(--brand-gold);
 
-  --font-display: 'Barlow Condensed', 'Bahnschrift', 'Segoe UI', sans-serif;
-  --font-body: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+  --font-display: 'BentonSans Condensed', 'Bahnschrift', 'Segoe UI', sans-serif;
+  --font-body: 'BentonSans', 'Segoe UI', sans-serif;
 
   /* 8 px spacing system */
   --space-1: 8px;

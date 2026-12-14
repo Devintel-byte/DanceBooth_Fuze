@@ -661,8 +661,9 @@
 
 .hud-mini {
   position: absolute;
-  right: var(--safe-margin);
-  top: calc(var(--safe-margin) + 96px);
+  /* Tucked into the top-right corner, clear of the move strip. */
+  right: var(--space-2);
+  top: var(--space-2);
   display: grid;
   justify-items: end;
   gap: 6px;

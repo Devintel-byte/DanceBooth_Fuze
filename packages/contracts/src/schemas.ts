@@ -265,6 +265,20 @@ export const themeColorsSchema = z.object({
 });
 export type ThemeColors = z.infer<typeof themeColorsSchema>;
 
+/** One font file of a family at a weight (100-900) or a weight range ("200 800", variable fonts). */
+export const fontFaceSchema = z.object({
+  file: assetPathSchema,
+  weight: z.union([z.number().int().min(1).max(1000), z.string().regex(/^\d{1,4}( \d{1,4})?$/)]).default(400),
+  style: z.enum(['normal', 'italic']).default('normal'),
+});
+export type FontFaceSpec = z.infer<typeof fontFaceSchema>;
+
+export const fontRoleSchema = z.object({
+  family: z.string().min(1),
+  file: assetPathSchema.optional(),
+  faces: z.array(fontFaceSchema).max(12).optional(),
+});
+
 export const eventProfileSchema = z.object({
   schemaVersion: z.literal(1),
   id: slugSchema,
@@ -283,9 +297,13 @@ export const eventProfileSchema = z.object({
   menuMusic: z.object({ file: assetPathSchema, volume: z.number().min(0).max(1).default(0.35) }).optional(),
   /** Theme tokens; mapped 1:1 onto CSS custom properties (see tokens.css). */
   colors: themeColorsSchema,
+  /**
+   * Brand fonts. `file` is one (usually variable) font file; a family that
+   * comes as one file per weight lists them in `faces` instead.
+   */
   fonts: z.object({
-    display: z.object({ family: z.string().min(1), file: assetPathSchema.optional() }),
-    body: z.object({ family: z.string().min(1), file: assetPathSchema.optional() }),
+    display: fontRoleSchema,
+    body: fontRoleSchema,
   }),
   stageTheme: z.enum(['dance-studio', 'neon-club', 'fuze-stage']),
   /**

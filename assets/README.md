@@ -8,7 +8,8 @@ and the development routine (see "Development only" below).
 | Folder               | Contents                                                                                                                                  |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `profiles/`          | `fuze.json`: the event profile (name, colours, fonts, logo, songs, characters, session timings)                                           |
-| `branding/`          | FUZE Festival logo, Stanbic IBTC sponsor logo and fonts (licences in `docs/asset-licenses.md`)                                            |
+| `branding/`          | FUZE Festival logo and Stanbic IBTC sponsor logo (licences in `docs/asset-licenses.md`)                                                   |
+| `fonts/bentonsans/`  | BentonSans brand font, one `.otf` per weight and width (the profile uses 8 of them; licence note in `docs/asset-licenses.md`)             |
 | `characters/`        | `catalog.json`, the dancers (Adaeze, Tunde, Zainab, Emeka, GLB) and their portraits in `thumbs/`                                          |
 | `animations/mixamo/` | The 4 dance moves the routines are made from (Hip Hop Dancing, Running Man, Kick Step, Gangnam Style), plus Happy Idle and Cheering       |
 | `choreography/`      | `plan.json`: which clips the dances are made from                                                                                         |

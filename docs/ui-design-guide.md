@@ -15,7 +15,7 @@ stage, with violet and cyan as accents (token names such as `brand-orange` and
 
 > **Branding comes from the event profile.** The `fuze` profile uses placeholder FUZE
 > colours (violet `#9B5CFF`, deep violet `#4214A8`, electric cyan `#00D8FF`, near-black
-> stage `#070812`), Plus Jakarta Sans and the name "FUZE Power Stage" with "FUZE" in the
+> stage `#070812`), BentonSans and the name "FUZE Power Stage" with "FUZE" in the
 > accent colour; no logo yet. The defaults in `tokens.css` match it. Replace them with
 > the official FUZE brand values when they arrive. See
 > [rebranding.md](rebranding.md).
@@ -46,12 +46,12 @@ follows the 1920×1080 reference values and scales with viewport height.
 
 ## Typography
 
-| Role                       | Font                           | Fallback              |
-| -------------------------- | ------------------------------ | --------------------- |
-| Headings, buttons, scores  | Barlow Condensed SemiBold/Bold | Bahnschrift, Segoe UI |
-| Body, instructions, labels | Plus Jakarta Sans (variable)   | Segoe UI              |
+| Role                       | Font                                       | Fallback              |
+| -------------------------- | ------------------------------------------ | --------------------- |
+| Headings, buttons, scores  | BentonSans Condensed Medium/Bold/Black     | Bahnschrift, Segoe UI |
+| Body, instructions, labels | BentonSans Light/Regular/Medium/Bold/Black | Segoe UI              |
 
-The fonts are bundled locally (OFL) and registered at runtime from the event
+The fonts are bundled locally (`assets/fonts/bentonsans/`, one file per weight) and registered at runtime from the event
 profile by `loadBrandFonts()`. If a font fails to load, the app logs it and uses
 the fallback. Scores and countdowns use tabular numerals.
 

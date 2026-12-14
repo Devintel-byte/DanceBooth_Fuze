@@ -373,3 +373,84 @@
 .theme-fuze-stage .attract.has-hero .hero-logo {
   width: min(100%, 440px);
 }
+
+/* ---------- BentonSans: weights and breathing room ---------- */
+.theme-fuze-stage .hero-title {
+  line-height: 0.95;
+}
+
+/* One strong headline; the line under it is quieter. */
+.theme-fuze-stage .hero-sub {
+  margin-top: var(--space-3);
+  font-size: var(--fs-instruction);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.theme-fuze-stage .attract .lead {
+  margin-top: var(--space-1);
+  font-weight: 400;
+}
+
+/* Song picker: one glass card, so its label never sits on the stage banners. */
+.theme-fuze-stage .song-picker {
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--fz-edge);
+  border-radius: var(--radius);
+  background: var(--fz-glass-strong);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.theme-fuze-stage .song-picker-label,
+.theme-fuze-stage .song-picker-hint {
+  text-shadow: none;
+}
+
+.theme-fuze-stage .song-picker-current {
+  box-shadow: none;
+}
+
+.theme-fuze-stage .song-picker-list button {
+  font-weight: 500;
+}
+
+/* Calibration: status card readable on the dark glass, top-aligned with the view. */
+.theme-fuze-stage .calib-body {
+  align-items: start;
+}
+
+.theme-fuze-stage .calib-status li {
+  border: 1px solid var(--fz-edge);
+  background: var(--fz-glass-strong);
+  color: #fff;
+  font-weight: 500;
+}
+
+.theme-fuze-stage .calib-status li.is-ready {
+  border-color: var(--fz-volt);
+}
+
+.theme-fuze-stage .ready-line {
+  color: var(--fz-volt);
+  font-weight: 700;
+}
+
+/* Results: score, then a small label, then the message with room around it. */
+.theme-fuze-stage .energy-result {
+  gap: var(--space-2);
+  margin: var(--space-3) 0 var(--space-4);
+}
+
+.theme-fuze-stage .energy-result .result-score-label {
+  margin-top: calc(var(--space-1) * -1);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--fz-volt);
+}
+
+.theme-fuze-stage .energy-result .result-msg {
+  font-weight: 400;
+  color: var(--fz-text-soft);
+}

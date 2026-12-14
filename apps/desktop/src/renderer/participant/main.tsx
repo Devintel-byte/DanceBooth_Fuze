@@ -31,7 +31,8 @@ async function main() {
 
     applyBranding(data.profile);
 
-    void loadBrandFonts(data.profile, data.app.assetBaseUrl);
+    // The 3D stage paints its text into textures once, so the brand fonts must be ready first (local files: fast).
+    await Promise.race([loadBrandFonts(data.profile, data.app.assetBaseUrl), new Promise((r) => setTimeout(r, 3000))]);
 
     const runtime = new BoothRuntime(data, data.settings);
 

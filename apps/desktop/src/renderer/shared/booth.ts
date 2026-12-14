@@ -34,20 +34,21 @@ export function applyBranding(profile: EventProfile, root: HTMLElement = documen
  * file is logged and the CSS fallback stack is used; it never breaks the UI.
  */
 export async function loadBrandFonts(profile: EventProfile, assetBaseUrl: string): Promise<void> {
-  const faces = [
-    { family: profile.fonts.display.family, file: profile.fonts.display.file, weight: '600 700' },
-    { family: profile.fonts.body.family, file: profile.fonts.body.file, weight: '200 800' },
-  ];
+  const role = (r: EventProfile['fonts']['display'], defaultWeight: string) =>
+    r.faces?.length
+      ? r.faces.map((f) => ({ family: r.family, file: f.file, weight: String(f.weight), style: f.style }))
+      : r.file
+        ? [{ family: r.family, file: r.file, weight: defaultWeight, style: 'normal' }]
+        : [];
+  const faces = [...role(profile.fonts.display, '600 700'), ...role(profile.fonts.body, '200 800')];
   await Promise.all(
-    faces
-      .filter((f) => f.file)
-      .map(async (f) => {
-        try {
-          const face = new FontFace(f.family, `url("${assetBaseUrl}${f.file}")`, { weight: f.weight, display: 'swap' });
-          document.fonts.add(await face.load());
-        } catch (e) {
-          log('warn', `font ${f.family} unavailable, using fallback: ${String(e)}`, 'CONTENT_MISSING');
-        }
-      }),
+    faces.map(async (f) => {
+      try {
+        const face = new FontFace(f.family, `url("${assetBaseUrl}${f.file}")`, { weight: f.weight, style: f.style, display: 'swap' });
+        document.fonts.add(await face.load());
+      } catch (e) {
+        log('warn', `font ${f.family} unavailable, using fallback: ${String(e)}`, 'CONTENT_MISSING');
+      }
+    }),
   );
 }

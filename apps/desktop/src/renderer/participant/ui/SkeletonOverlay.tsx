@@ -53,6 +53,13 @@ const JOINTS: J[] = [
 const SURE = 0.5;
 const SEEN = 0.3;
 
+/** The brand body font stack (canvas text cannot use CSS variables directly). */
+let bodyFontStack = '';
+function bodyFont(): string {
+  if (!bodyFontStack) bodyFontStack = getComputedStyle(document.documentElement).getPropertyValue('--font-body').trim() || 'sans-serif';
+  return bodyFontStack;
+}
+
 /**
  * Mirrored 2D skeleton of the tracked players (body-position feedback).
  * Drawn from the runtime's per-frame state on its own rAF; no React updates.
@@ -112,7 +119,7 @@ export function SkeletonOverlay({
           g.strokeStyle = colors[z] ?? '#fff';
           g.strokeRect(zx, oy + bh * 0.06, zw, bh * 0.88);
           g.fillStyle = onDark;
-          g.font = `700 ${Math.max(14, bh * 0.05)}px 'Plus Jakarta Sans', sans-serif`;
+          g.font = `700 ${Math.max(14, bh * 0.05)}px ${bodyFont()}`;
           g.fillText(
             zones === 1 ? 'Stand here' : `Player ${z + 1}`,
             zx + 10,
@@ -211,7 +218,7 @@ export function SkeletonOverlay({
           );
           const label = `${p.locked ? '\u{1F512} ' : ''}${p.tag}`;
           const fs = compact ? 11 : Math.max(14, bh * 0.034);
-          g.font = `800 ${fs}px 'Plus Jakarta Sans', sans-serif`;
+          g.font = `800 ${fs}px ${bodyFont()}`;
           const tw = g.measureText(label).width;
           const bx = Math.min(Math.max(ox, head.x - tw / 2 - 8), ox + bw - tw - 16);
           const by = Math.max(oy, top - fs * 3.2);
