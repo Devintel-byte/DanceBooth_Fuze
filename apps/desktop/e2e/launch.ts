@@ -94,11 +94,8 @@ export async function launchBooth(env: Record<string, string> = {}, settings?: o
   };
 }
 
-/** Types each player's name on the name screen (physical keyboard) and confirms. */
-export async function enterNames(p: Page, names: string[]): Promise<void> {
-  await p.locator('.app.state-name_entry').waitFor({ timeout: 10_000 });
-  for (const n of names) {
-    await p.keyboard.type(n, { delay: 20 });
-    await p.keyboard.press('Enter');
-  }
+/** Confirms each player's character (Enter per player) after an operator start. */
+export async function confirmCharacters(p: Page, players = 1): Promise<void> {
+  await p.locator('.app.state-character_select').waitFor({ timeout: 10_000 });
+  for (let i = 0; i < players; i++) await p.keyboard.press('Enter');
 }

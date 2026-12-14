@@ -73,10 +73,10 @@ certificate (EV avoids SmartScreen warm-up): set `WINDOWS_CERTIFICATE_FILE` and
 4. Follow [operator-runbook.md](operator-runbook.md) "Daily start" and run one solo and
    one duo session.
 
-Data (settings, player ids, records, logs) is in `%APPDATA%\FUZE Power Stage`. On
-the first start the app copies settings, player ids, records and logs from the most
+Data (settings, records, logs) is in `%APPDATA%\FUZE Power Stage`. On
+the first start the app copies settings, records and logs from the most
 recent older folder that has settings (`Maltina Dance All`, `Maltina Dance Hall`,
-`DanceOff Booth`), so the camera, score-feed key and booth id carry over; the old
+`DanceOff Booth`), so the camera and booth settings carry over; the old
 folder is left as it was. A booth that was set to the Maltina event switches to FUZE
 once.
 
@@ -86,7 +86,6 @@ Uninstall: **Settings → Apps → FUZE Power Stage → Uninstall** (and the old
 
 - [ ] `pnpm assets:songs` run after the last music or dance change; `pnpm assets:prune` run
 - [ ] `pnpm check` green; E2E green; content validation green
-- [ ] Central registry (if used): the main application approves scoring version `danceoff-points-v3`
 - [ ] All routine/character/audio/brand assets recorded in `docs/asset-licenses.md`, with `placeholder: false`
 - [ ] Music cleared for live public use at this event (see [custom-music.md](custom-music.md))
 - [ ] Brand colours, logo and name approved by the client

@@ -104,6 +104,23 @@ them.
 5. Edit `assets/choreography/plan.json`: set `character`, list the clip files in `clipFiles`, and use the clip
    names (file names without `.fbx`) in `pool`. Then run `pnpm assets:routines --dry-run` followed by `pnpm assets:routines`. FBX characters can be used directly, so step 3 is optional. The asset scripts load models through `scripts/node-model.ts`, which skips textures and retargets clips onto Character Creator and Biped skeletons the same way the app does.
 
+### Importing a dance from an animated GLB (e.g. a Mixamo dance on Sketchfab)
+
+Sketchfab and similar sites serve Mixamo dances as a textured GLB with bone
+names like `mixamorig9:Hips.2_4`, which the booth cannot map. Convert it into a
+small clip file first:
+
+```bash
+node scripts/import-glb-clip.mjs "path/to/download.glb" assets/animations/mixamo/<clip-name>.glb
+```
+
+This keeps only the skeleton and animation, renames the bones to `mixamorig:Hips`
+style and prints the file's licence. Then add the file to `clipFiles` and the
+clip name to `pool` in `plan.json` as above. If the builder reports a looping
+clip as not looping (its beat is just off whole beats), set its beat in
+`beatOverrides` (see `hip-hop-dancing`). Record the licence and credit in
+[asset-licenses.md](asset-licenses.md).
+
 Adding a character (catalog entry, scale, portrait with `pnpm assets:portraits`,
 profile) is described step by step in [rebranding.md](rebranding.md#characters).
 Set `rig.heightM` rather than `rig.scale`: the app scales the model to that height

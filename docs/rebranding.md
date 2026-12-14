@@ -9,12 +9,12 @@ profile; no code changes are needed.
 
 | Field                         | What it does                                                                                                                                      |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `id`                          | Profile id (lowercase, dashes). Also the **event id**: player numbers (`player-001…`), the leaderboard and the score feed are kept per event id   |
-| `productName`                 | App name in the header, operator console title, window titles and leaderboard (max 40 characters)                                                 |
+| `id`                          | Profile id (lowercase, dashes). Also the **event id** stored with each session in the local session log                                           |
+| `productName`                 | App name in the header, operator console title and window titles (max 40 characters)                                                              |
 | `productNameAccent`           | Optional part of `productName` drawn in the brand orange, e.g. `"FUZE"` in `"FUZE Power Stage"`                                                   |
 | `eventName`                   | Shown in the operator console and used in the logo's alt text                                                                                     |
 | `tagline`                     | Line under "Feel the beat." on the attract screen                                                                                                 |
-| `logo`                        | Optional logo file, e.g. `"branding/fuze.png"` (FUZE has none yet). Shown top-right on the participant screens and on the leaderboard             |
+| `logo`                        | Optional logo file, e.g. `"branding/fuze.png"` (FUZE has none yet). Shown top-right on the participant screens                                    |
 | `colors`                      | The 13 theme colours (see below)                                                                                                                  |
 | `fonts.display`, `fonts.body` | Font family and a local font file (`.woff2`/`.ttf`)                                                                                               |
 | `stageTheme`                  | `dance-studio`, `neon-club` or `fuze-stage` (the festival stage that powers up)                                                                   |
@@ -23,6 +23,7 @@ profile; no code changes are needed.
 | `energy.meterLabel`           | Energy only: meter heading, e.g. `"FUZE energy"`                                                                                                  |
 | `enabledRoutines`             | Songs offered at this event (the first plays behind the attract screen)                                                                           |
 | `enabledCharacters`           | Characters offered at this event, in display order                                                                                                |
+| `homeCharacter`               | Optional: the character dancing on the start and mode screens (must be in `enabledCharacters`). FUZE: `adaeze`                                    |
 | `defaultDifficulty`, `modes`  | `easy`/`normal`/`hard`; `single` and/or `duo`                                                                                                     |
 | `session`                     | Timeouts (attract, selection, calibration, tutorial, countdown, results, tracking loss)                                                           |
 | `results.tiers`               | Result titles and messages by score                                                                                                               |
@@ -46,8 +47,7 @@ not change (see below).
 
 Operator console → **Maintenance** → **Event profile**, then **Reload participant
 screen**. The choice is saved. New installs (and settings left on a retired
-profile: the dev showcase or Maltina) start on `fuze`. Switching profile starts a fresh event: new player
-numbering and an empty leaderboard for that event id; the other event's data is kept.
+profile: the dev showcase or Maltina) start on `fuze`.
 
 ## Making a new brand profile
 
@@ -81,7 +81,7 @@ numbering and an empty leaderboard for that event id; the other event's data is 
    Letters the font lacks fall back to Segoe UI.
 6. Choose `enabledRoutines` and `enabledCharacters`.
 7. Run `pnpm check`, then `pnpm dev`, switch to the profile and look at every screen
-   (attract, mode, character, name entry, calibration, playing, results, leaderboard).
+   (attract, mode, character, calibration, playing, results).
 8. Record the logo, font and colours in `docs/asset-licenses.md`.
 
 ## Characters
@@ -127,7 +127,7 @@ The visible name comes from the profile. The installed application itself is nam
 `apps/desktop/forge.config.ts` (`name`, `executableName`, Squirrel `name` and
 `setupExe`). Change these only when the product itself is renamed, because:
 
-- the data folder (`%APPDATA%\<productName>`: settings, player ids, session records,
+- the data folder (`%APPDATA%\<productName>`: settings, session records,
   logs) follows `productName`. The app copies data from the previous folder name
   once on first start (`user-data-migration.ts`); update the old name there if you
   rename again;

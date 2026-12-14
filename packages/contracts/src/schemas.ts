@@ -225,8 +225,6 @@ export type CharacterCatalog = z.infer<typeof characterCatalogSchema>;
 export const sessionRulesSchema = z.object({
   attractAfterIdleSec: z.number().positive().default(45),
   selectionTimeoutSec: z.number().positive().default(30),
-  /** Name entry needs longer than a single selection. */
-  nameEntryTimeoutSec: z.number().positive().default(90),
   /**
    * Safety cap on calibration while someone is in view (e.g. a bystander far
    * behind the player). Calibration never ends early while a player is trying.
@@ -279,7 +277,7 @@ export const eventProfileSchema = z.object({
   logo: assetPathSchema.optional(),
   /** Start-screen headline above the tagline, e.g. kicker "Dance Machine", title "The Voltage Moves". */
   hero: z.object({ kicker: z.string().max(40).optional(), title: z.string().min(1).max(60) }).optional(),
-  /** Sponsor shown in a "Powered by" bar (start, results, leaderboard) and on the stage banners. */
+  /** Sponsor shown in a "Powered by" bar (start, results) and on the stage banners. */
   sponsor: z.object({ name: z.string().min(1).max(80), logo: assetPathSchema, label: z.string().max(30).default('Powered by') }).optional(),
   /** Background music for the menus (start, choosing, results): looped, quieter than the dance songs, players can mute it. */
   menuMusic: z.object({ file: assetPathSchema, volume: z.number().min(0).max(1).default(0.35) }).optional(),
@@ -293,7 +291,7 @@ export const eventProfileSchema = z.object({
   /**
    * `dance-off`: players score points per move.
    * `energy`: players fill one shared energy meter by copying the moves; at
-   * 100 % the stage comes alive (FUZE). Ranking is by fastest time to 100 %.
+   * 100 % the stage comes alive (FUZE).
    */
   experience: z.enum(['dance-off', 'energy']).default('dance-off'),
   energy: z
@@ -306,6 +304,8 @@ export const eventProfileSchema = z.object({
     .default({ fullChargeShare: 0.75, meterLabel: 'Energy' }),
   enabledRoutines: z.array(slugSchema).min(1),
   enabledCharacters: z.array(slugSchema).min(1),
+  /** Character (catalog id) dancing on the home and mode screens; defaults to the routine's reference character. */
+  homeCharacter: slugSchema.optional(),
   defaultDifficulty: difficultySchema,
   modes: z.array(z.enum(['single', 'duo'])).min(1),
   session: sessionRulesSchema,
@@ -343,7 +343,7 @@ export const PROFILE_DEFAULTS_VERSION = 2;
  */
 export const eventCustomizationSchema = z
   .object({
-    /** App name in the header, window titles and leaderboard. */
+    /** App name in the header and window titles. */
     productName: z.string().trim().min(1).max(40).optional(),
     /** Part of the name drawn in the primary colour ('' = none). */
     productNameAccent: z.string().trim().max(40).optional(),
@@ -441,24 +441,9 @@ export const boothSettingsSchema = z.object({
     .object({
       participantDisplayId: z.number().int().nullable().default(null),
       operatorDisplayId: z.number().int().nullable().default(null),
-      leaderboardDisplayId: z.number().int().nullable().default(null),
     })
-    .default({ participantDisplayId: null, operatorDisplayId: null, leaderboardDisplayId: null }),
+    .default({ participantDisplayId: null, operatorDisplayId: null }),
   kiosk: z.boolean().default(false),
-  /** Live LAN score feed for the event's main leaderboard (on by default; the key is generated on first run). */
-  scoreFeed: z
-    .object({
-      enabled: z.boolean().default(true),
-      port: z.number().int().min(1024).max(65535).default(8787),
-      /** Shared secret the scoreboard PC must present; generated on first run. */
-      sharedKey: z.string().min(16).max(128).nullable().default(null),
-      /** Identifies this booth in the feed so several booths can share one scoreboard. */
-      boothId: z
-        .string()
-        .regex(/^[a-z0-9][a-z0-9-]{0,31}$/)
-        .default('booth-1'),
-    })
-    .default({ enabled: true, port: 8787, sharedKey: null, boothId: 'booth-1' }),
   retention: z
     .object({
       logDays: z.number().int().min(1).max(365).default(14),

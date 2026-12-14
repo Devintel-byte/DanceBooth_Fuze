@@ -10,7 +10,7 @@ and the development routine (see "Development only" below).
 | `profiles/`          | `fuze.json`: the event profile (name, colours, fonts, logo, songs, characters, session timings)                                           |
 | `branding/`          | FUZE Festival logo, Stanbic IBTC sponsor logo and fonts (licences in `docs/asset-licenses.md`)                                            |
 | `characters/`        | `catalog.json`, the dancers (Adaeze, Tunde, Zainab, Emeka, GLB) and their portraits in `thumbs/`                                          |
-| `animations/mixamo/` | The 10 dance moves the routines are made from, plus Happy Idle and Cheering                                                               |
+| `animations/mixamo/` | The 4 dance moves the routines are made from (Hip Hop Dancing, Running Man, Kick Step, Gangnam Style), plus Happy Idle and Cheering       |
 | `choreography/`      | `plan.json`: which clips the dances are made from                                                                                         |
 | `audio/`             | Song excerpts (`*.wav`), `music.json` (your song list), `tracks.json` (generated). `source/` holds the original MP3s and is never shipped |
 | `routines/`          | One generated routine per song (16 dances each)                                                                                           |

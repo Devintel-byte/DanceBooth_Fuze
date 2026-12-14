@@ -2,7 +2,7 @@ import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 
 /** Booth data kept in the user-data folder (Chromium caches are not copied). */
-export const BOOTH_DATA_ENTRIES = ['settings.json', 'players', 'records', 'logs', 'diagnostics'] as const;
+export const BOOTH_DATA_ENTRIES = ['settings.json', 'records', 'logs', 'diagnostics'] as const;
 
 /** Earlier names of the app, newest first: their data folders are migration sources. */
 export const PREVIOUS_APP_NAMES = ['Maltina Dance All', 'Maltina Dance Hall', 'DanceOff Booth'] as const;
@@ -19,8 +19,8 @@ export function previousDataDir(appDataDir: string, names: readonly string[] = P
 /**
  * The app was renamed (DanceOff Booth -> Maltina Dance Hall/All -> FUZE Power
  * Stage), which moves Electron's user-data folder. On the first start under the new name, copy
- * the booth's own data (settings, player ids, session records, logs) across so
- * player numbering, the leaderboard and operator settings carry on.
+ * the booth's own data (settings, session records, logs) across so
+ * operator settings and the session log carry on.
  * The old folder is left untouched (rollback stays possible). Returns what was copied.
  */
 export function migrateUserData(oldDir: string, newDir: string): string[] {

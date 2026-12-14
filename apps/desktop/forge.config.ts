@@ -54,12 +54,10 @@ const config: ForgeConfig = {
         { entry: 'src/main/index.ts', config: 'vite.main.config.ts', target: 'main' },
         { entry: 'src/preload/participant.ts', config: 'vite.preload.config.ts', target: 'preload' },
         { entry: 'src/preload/operator.ts', config: 'vite.preload.config.ts', target: 'preload' },
-        { entry: 'src/preload/leaderboard.ts', config: 'vite.preload.config.ts', target: 'preload' },
       ],
       renderer: [
         { name: 'participant', config: 'vite.participant.config.ts' },
         { name: 'operator', config: 'vite.operator.config.ts' },
-        { name: 'leaderboard', config: 'vite.leaderboard.config.ts' },
       ],
     }),
     new FusesPlugin({

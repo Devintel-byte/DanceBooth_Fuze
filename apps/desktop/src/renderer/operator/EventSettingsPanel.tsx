@@ -130,7 +130,7 @@ export function EventSettingsPanel({
       onSaved(nb);
       const reload = () => {
         void booth().reloadParticipant();
-        notify(`${what} The participant screen and leaderboard have been updated.`);
+        notify(`${what} The participant screen has been updated.`);
       };
       if (sessionActive) {
         confirm(
@@ -159,7 +159,7 @@ export function EventSettingsPanel({
   return (
     <section className="panel wide event-settings" aria-labelledby="event-settings-title">
       <h2 id="event-settings-title">Event settings</h2>
-      <p className="small">What players see on the participant screen and the leaderboard. Saved on this PC for the {defaults.eventName} event.</p>
+      <p className="small">What players see on the participant screen. Saved on this PC for the {defaults.eventName} event.</p>
 
       <div className="es-grid">
         <fieldset>
@@ -230,7 +230,7 @@ export function EventSettingsPanel({
             </button>
           </div>
           {logoError && <span className="field-warn">{logoError}</span>}
-          <p className="small">PNG, JPEG or WebP, up to 3 MB. Shown unaltered top right and on the leaderboard.</p>
+          <p className="small">PNG, JPEG or WebP, up to 3 MB. Shown unaltered top right.</p>
         </fieldset>
 
         <fieldset>

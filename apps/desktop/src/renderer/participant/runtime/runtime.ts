@@ -57,8 +57,6 @@ export interface PlayerView {
   prompt: boolean;
   characterId: string;
   paletteId: string;
-  name: string | null;
-  playerId: string | null;
   /** Duo: identity locked to the player's outfit at calibration. */
   locked: boolean;
 }
@@ -93,8 +91,6 @@ export interface UiSnapshot {
   maxRenderFps: number;
   /** Seconds until RESULTS resets automatically, else null. */
   resultsSecondsLeft: number | null;
-  /** Today's leaderboard rank per slot for this session (real live results only). */
-  placements: { slot: 1 | 2; rank: number; of: number }[];
   perf: PerfView;
   /** Energy experience only (null otherwise). */
   energy: EnergyView | null;
@@ -141,7 +137,7 @@ export interface EnergyView {
 const SNAPSHOT_INTERVAL_MS = 100;
 
 /** Screens where the menu music plays (quietly); it fades out for the tutorial, countdown and dance. */
-const MENU_MUSIC_STATES: ReadonlySet<string> = new Set(['ATTRACT', 'MODE_SELECT', 'CHARACTER_SELECT', 'NAME_ENTRY', 'CALIBRATION', 'RESULTS']);
+const MENU_MUSIC_STATES: ReadonlySet<string> = new Set(['ATTRACT', 'MODE_SELECT', 'CHARACTER_SELECT', 'CALIBRATION', 'RESULTS']);
 const MENU_MUTED_KEY = 'booth.menuMusic.muted';
 
 function readMenuMuted(): boolean {
@@ -211,7 +207,6 @@ export class BoothRuntime {
   private results: { slot: 1 | 2; summary: ScoreSummary }[] = [];
   private sessionStartedAt: number | null = null;
   private resultsEnteredAt: number | null = null;
-  private placements: { slot: 1 | 2; rank: number; of: number }[] = [];
   private recordSent = false;
   /** This session's dance: the selected routine with one of its variations in place. */
   private sessionDance: RoutineManifest | null = null;
@@ -277,15 +272,6 @@ export class BoothRuntime {
 
   playUiCue(cue: UiCue): void {
     this.audio.notes(CUE_NOTES[cue], this.settings.uiSoundVolume);
-  }
-
-  /** Records leaderboard placement for the current session from a board update. */
-  setLeaderboard(board: { entries: { sessionId: number; slot: 1 | 2; rank: number }[] }): void {
-    const sid = this.context.sessionId;
-    this.placements = board.entries
-      .filter((e) => e.sessionId === sid)
-      .map((e) => ({ slot: e.slot, rank: e.rank, of: board.entries.length }));
-    this.publish(true);
   }
 
   /** Called by the 3D scene once per rendered frame. */
@@ -539,8 +525,7 @@ export class BoothRuntime {
       }
       // A momentary miss keeps the last skeleton on screen (dimmed) instead of blinking out.
       const held = !lms && p.status === 'lost' && p.lostForMs <= holdMs ? (prev?.landmarks ?? null) : null;
-      const sel = this.context.players.find((q) => q.slot === p.slot);
-      const tag = `P${p.slot}${sel?.name ? ` · ${sel.name}` : ''}`;
+      const tag = `P${p.slot}`;
       return { slot: p.slot, tracked: p.status === 'tracked', landmarks: lms ?? held, pose, hasPose, tag, locked: this.assigner.isLocked(p.slot) };
     });
 
@@ -792,10 +777,8 @@ export class BoothRuntime {
     const energy = this.energy?.summary() ?? null;
     const scores = [...this.scorers.entries()].map(([slot, s]) => {
       const sum = s.summary();
-      const playerId = this.context.players.find((p) => p.slot === slot)?.playerId;
       return {
         slot,
-        ...(playerId ? { playerId } : {}),
         score: Math.round(sum.percent * 10) / 10,
         points: energy ? energyPoints(energy, routine.durationSec) : sum.points,
         judgedMoves: sum.judgedMoves,
@@ -832,7 +815,6 @@ export class BoothRuntime {
     this.frame.energy = 0;
     this.feedback.clear();
     this.celebrations.clear();
-    this.placements = [];
     this.resultsEnteredAt = null;
     this.audioBuffer = null;
     this.sessionStartedAt = null;
@@ -998,8 +980,6 @@ export class BoothRuntime {
         feedbackSeq: fb?.seq ?? 0,
         prompt: !!tracked && tracked.status !== 'tracked' && (tracked.status === 'empty' || lostFor >= ctx.rules.trackingLostGraceSec * 1000),
         characterId: sel?.characterId ?? '',
-        name: sel?.name ?? null,
-        playerId: sel?.playerId ?? null,
         paletteId: sel?.paletteId ?? '',
         locked: this.assigner.isLocked(s),
       };
@@ -1039,7 +1019,6 @@ export class BoothRuntime {
         this.state === 'RESULTS' && this.resultsEnteredAt !== null
           ? Math.max(0, Math.ceil(ctx.rules.resultsDisplaySec - (now - this.resultsEnteredAt) / 1000))
           : null,
-      placements: this.placements,
       perf: this.perfView(now),
     };
   }

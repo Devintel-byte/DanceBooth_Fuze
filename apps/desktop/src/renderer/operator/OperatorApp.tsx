@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { effectiveCaptureBackend, type PlayerEntryView, type BoothSettings, type BootstrapData, type Difficulty, type DisplayInfo, type FeedStatusInfo, type OperatorCommand, type ParticipantStatus, type SettingsPatch } from '@booth/contracts';
+import { effectiveCaptureBackend, type BoothSettings, type BootstrapData, type Difficulty, type OperatorCommand, type ParticipantStatus, type SettingsPatch } from '@booth/contracts';
 import { ConfirmationDialog } from '../components';
 import { applyBranding, booth } from '../shared/booth';
-import { CentralPanel } from './CentralPanel';
-import { FeedPanel, FeedStatusBar, FeedToasts } from './FeedPanel';
 import { ComponentPreview } from './ComponentPreview';
 import { EventSettingsPanel } from './EventSettingsPanel';
 
@@ -24,10 +22,7 @@ export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
   const [replay, setReplay] = useState(boot.app.startInReplay);
   const [now, setNow] = useState(Date.now());
   const [confirm, setConfirm] = useState<null | { title: string; message: string; label: string; run: () => void }>(null);
-  const [displays, setDisplays] = useState<DisplayInfo[]>([]);
   const [preview, setPreview] = useState(false);
-  const [feed, setFeed] = useState<FeedStatusInfo | null>(null);
-  const [entry, setEntry] = useState<Partial<Record<1 | 2, PlayerEntryView>>>({});
 
   useEffect(() => {
     const offStatus = booth().onStatus((s) => {
@@ -35,17 +30,13 @@ export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
       setLastSeen(Date.now());
     });
     const offSettings = booth().onSettingsChanged(setSettings);
-    const offEntry = booth().onPlayerEntry((v) => setEntry((e) => ({ ...e, [v.slot]: v })));
     const timer = setInterval(() => {
       setNow(Date.now());
       void booth().getErrorHistory().then(setErrors).catch(() => undefined);
-      void booth().listDisplays().then(setDisplays).catch(() => undefined);
-      void booth().getFeedStatus().then(setFeed).catch(() => undefined);
     }, 2000);
     return () => {
       offStatus();
       offSettings();
-      offEntry();
       clearInterval(timer);
     };
   }, []);
@@ -60,9 +51,6 @@ export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
   };
 
   const state = status?.state ?? 'NO SIGNAL';
-  useEffect(() => {
-    if (state !== 'NAME_ENTRY') setEntry({});
-  }, [state]);
   const stale = !status || now - lastSeen > 3000;
   const active = ACTIVE.includes(state);
   const midSong = ['COUNTDOWN', 'PLAYING', 'PAUSED'].includes(state);
@@ -82,29 +70,6 @@ export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
         </div>
         <div className={`state-pill ${stale ? 'bad' : active ? 'live' : ''}`}>{stale ? 'PARTICIPANT SCREEN NOT RESPONDING' : state}</div>
       </header>
-      <FeedStatusBar feed={feed} now={now} />
-      {state === 'NAME_ENTRY' &&
-        ([1, 2] as const).map((slot) => {
-          const v = entry[slot];
-          if (!v || v.status === 'none') return null;
-          return (
-            <div key={slot} className={`entry-check ${v.status}`} role="status">
-              <span className="entry-check-num">
-                Player {slot} · number <b>{v.number}</b>
-              </span>
-              {v.status === 'known' ? (
-                <span>
-                  is <b className="entry-check-name">{v.name}</b>. Check the name with the player before starting.
-                </span>
-              ) : v.status === 'unknown' ? (
-                <span>is not in the player list. Check the number, or the player plays as a guest.</span>
-              ) : (
-                <span>No player list yet: the main leaderboard will check the number.</span>
-              )}
-            </div>
-          );
-        })}
-      <FeedToasts />
 
       {boot.contentIssues.length > 0 && (
         <div className="banner warn">
@@ -422,46 +387,6 @@ export function OperatorApp({ boot: initialBoot }: { boot: BootstrapData }) {
             </div>
           )}
         </section>
-
-        <section className="panel">
-          <h2>Leaderboard</h2>
-          <p className="small">Live, completed sessions from today only. Replay/demo sessions never appear.</p>
-          <div className="buttons">
-            <button className="primary" onClick={() => void booth().openLeaderboard()}>
-              Open leaderboard window
-            </button>
-            <button onClick={() => void booth().leaderboardWindow({ type: 'fullscreen', enabled: true })}>Fullscreen</button>
-            <button onClick={() => void booth().leaderboardWindow({ type: 'fullscreen', enabled: false })}>Windowed</button>
-          </div>
-          <div className="row" style={{ marginTop: 10 }}>
-            <label>
-              Show on display
-              <select
-                value={displays.find((d) => d.hostsLeaderboard)?.id ?? ''}
-                onChange={(e) => void booth().leaderboardWindow({ type: 'move-to-display', displayId: Number(e.target.value) })}
-              >
-                <option value="" disabled>
-                  {displays.some((d) => d.hostsLeaderboard) ? 'Select…' : 'Window not open'}
-                </option>
-                {displays.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.label} ({d.width}×{d.height}){d.primary ? ' · primary' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <FeedPanel
-          settings={settings}
-          feed={feed}
-          patch={patch}
-          confirm={(title, message, label, run) => guarded(true, title, message, label, run)}
-          refresh={() => void booth().getFeedStatus().then(setFeed).catch(() => undefined)}
-        />
-
-        <CentralPanel />
 
         <EventSettingsPanel
           boot={boot}

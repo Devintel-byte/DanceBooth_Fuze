@@ -341,33 +341,11 @@
   font-style: italic;
 }
 
-.theme-fuze-stage .placement {
-  background: var(--fz-volt);
-  color: #04102e;
-}
-
 /* Results leave room for the sponsor strip in the corner. */
 .theme-fuze-stage.state-results .screen-layer,
 .theme-fuze-stage.state-attract .screen-layer,
 .theme-fuze-stage.state-mode_select .screen-layer {
   padding-bottom: calc(var(--safe-margin) + 64px);
-}
-
-/* On-screen keyboard keys keep a readable dark style. */
-.theme-fuze-stage .osk-key {
-  background: rgb(14 34 100 / 0.9);
-  color: #fff;
-  border-color: rgb(120 160 255 / 0.35);
-}
-
-.theme-fuze-stage .player-entry-input {
-  background: rgb(2 8 32 / 0.9);
-  color: #fff;
-  border-color: var(--fz-edge);
-}
-
-.theme-fuze-stage .player-entry-input:focus {
-  border-color: var(--fz-volt);
 }
 
 .reduced-motion .sponsor-bar {

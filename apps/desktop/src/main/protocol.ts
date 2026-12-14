@@ -101,7 +101,7 @@ export function handleProtocols(opts: ProtocolOptions): void {
 
   protocol.handle(APP_SCHEME, async (request) => {
     const url = new URL(request.url);
-    if (!['participant', 'operator', 'leaderboard'].includes(url.host)) return notFound();
+    if (!['participant', 'operator'].includes(url.host)) return notFound();
     const rel = url.pathname === '/' ? 'index.html' : url.pathname.replace(/^\//, '');
     const abs = resolveAssetPath(`${opts.rendererRoot}/${url.host}`, rel);
     if (!abs) return notFound();

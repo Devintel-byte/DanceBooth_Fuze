@@ -104,9 +104,9 @@ export function Stage(props: StageProps) {
   const rt = props.runtime;
   const routine = props.routine;
   const animation = routine?.animation;
-  const instructorPreset =
-    (animation?.kind === 'glb-timeline' ? props.characters.find((c) => c.id === animation.character) : undefined) ??
-    props.characters[0]!;
+  // The home dancer is the profile's homeCharacter; the routine's clips play on any character.
+  const homeId = props.profile.homeCharacter ?? (animation?.kind === 'glb-timeline' ? animation.character : undefined);
+  const instructorPreset = props.characters.find((c) => c.id === homeId) ?? props.characters[0]!;
   // Default dancer (attract / mode select) wears the event's gold palette.
   const instructorPalette = useMemo(
     () => ({ ...paletteOf(instructorPreset, 'gold'), primary: colors.brandGold, accent: colors.stageBackground }),

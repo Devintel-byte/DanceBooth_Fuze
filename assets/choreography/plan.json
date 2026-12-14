@@ -1,44 +1,36 @@
 {
-  "$comment": "Choreography plan for scripts/build-routines.ts. The builder measures each pool clip's own beat, then makes `variations` random dances per song from the pool: each phrase starts on a song beat, on one of the clip's steps, played at the speed that puts the clip's steps on the song's beats. The booth plays a different dance each session. Keep the pool to simple moves anyone can copy (no spins, deep squats or turning away from the camera). Pool entries are a clip name or {clip, weight}; a higher weight makes a clip come up more often. Clip names from FBX files are the file name without extension; list every file used in clipFiles. If a clip's beat is measured wrong, set it in beatOverrides: {\"clip\": {\"beatSec\": 0.5, \"downbeatSec\": 0.1, \"loops\": false}} (loops = the clip is a seamless loop of whole beats). After changing clips, `pnpm assets:prune` removes animation files no longer listed.",
+  "$comment": "Choreography plan for scripts/build-routines.ts. The builder measures each pool clip's own beat, then makes `variations` random dances per song from the pool: each phrase starts on a song beat, on one of the clip's steps, played at the speed that puts the clip's steps on the song's beats. The booth plays a different dance each session. Keep the pool to simple moves anyone can copy (no spins, deep squats or turning away from the camera). Pool entries are a clip name or {clip, weight}; a higher weight makes a clip come up more often. Clip names are the clip file name without extension (FBX from Mixamo, or GLB made with scripts/import-glb-clip.mjs); list every file used in clipFiles. If a clip's beat is measured wrong, set it in beatOverrides: {\"clip\": {\"beatSec\": 0.5, \"downbeatSec\": 0.1, \"loops\": false}} (loops = the clip is a seamless loop of whole beats). After changing clips, `pnpm assets:prune` removes animation files no longer listed.",
   "character": "tunde",
   "clipFiles": [
-    "animations/mixamo/african-rainbow.fbx",
-    "animations/mixamo/african-noodle.fbx",
-    "animations/mixamo/samba.fbx",
-    "animations/mixamo/hiphop-arms.fbx",
-    "animations/mixamo/salsa-side-to-side.fbx",
-    "animations/mixamo/kick-step.fbx",
+    "animations/mixamo/hip-hop-dancing.glb",
     "animations/mixamo/running-man.fbx",
-    "animations/mixamo/gangnam-style.fbx",
-    "animations/mixamo/robot.fbx",
-    "animations/mixamo/tut.fbx"
+    "animations/mixamo/kick-step.fbx",
+    "animations/mixamo/gangnam-style.fbx"
   ],
   "countInBeats": 4,
   "judgeEveryBeats": 2,
   "variations": 16,
-  "phraseBeats": [8, 8, 16],
-  "pool": [
-    "african-rainbow",
-    "african-noodle",
-    "samba",
-    "hiphop-arms",
-    "salsa-side-to-side",
-    {
-      "clip": "kick-step",
-      "weight": 2
-    },
-    {
-      "clip": "running-man",
-      "weight": 2
-    },
-    {
-      "clip": "gangnam-style",
-      "weight": 2
-    },
-    "robot",
-    "tut"
+  "phraseBeats": [
+    8,
+    8,
+    16
   ],
-  "beatOverrides": {},
+  "pool": [
+    {
+      "clip": "hip-hop-dancing",
+      "weight": 3
+    },
+    "running-man",
+    "kick-step",
+    "gangnam-style"
+  ],
+  "beatOverrides": {
+    "hip-hop-dancing": {
+      "beatSec": 0.5583,
+      "downbeatSec": 0.13,
+      "loops": true
+    }
+  },
   "difficulty": {
     "funkorama": "easy",
     "unlock-me": "easy",

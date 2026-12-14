@@ -25,7 +25,7 @@ function toPlaying(h: ReturnType<typeof boot>) {
   h.send({ type: 'START' });
   h.send({ type: 'SELECT_MODE', mode: 'single' });
   h.send({ type: 'CONFIRM_CHARACTERS', players: [{ slot: 1, characterId: 'demo', paletteId: 'p' }] });
-  h.send({ type: 'CONFIRM_NAMES', players: [{ slot: 1, characterId: 'demo', paletteId: 'p', name: 'Ada', playerId: 'player-001' }] });
+  expect(h.state()).toBe('CALIBRATION');
   h.send({ type: 'CALIBRATED', sessionId: h.ctx().sessionId });
   h.send({ type: 'SKIP' });
   h.clock.increment(rules.countdownSec * 1000);
@@ -46,7 +46,6 @@ describe('session machine', () => {
     expect(h.state()).toBe('CHARACTER_SELECT');
     expect(h.ctx().routineId).toBe('amatry');
     h.send({ type: 'CONFIRM_CHARACTERS', players: [{ slot: 1, characterId: 'demo', paletteId: 'p' }] });
-    h.send({ type: 'CONFIRM_NAMES', players: [{ slot: 1, characterId: 'demo', paletteId: 'p', name: 'Ada', playerId: 'player-001' }] });
     expect(h.ctx().routineId).toBe('amatry');
     // A later session starts again with the operator's song.
     h.send({ type: 'ABORT' });
@@ -83,8 +82,6 @@ describe('session machine', () => {
       { slot: 2 as const, characterId: 'b', paletteId: 'y' },
     ];
     h.send({ type: 'CONFIRM_CHARACTERS', players });
-    const named = players.map((p, i) => ({ ...p, name: `P${i + 1}`, playerId: `player-00${i + 1}` }));
-    h.send({ type: 'CONFIRM_NAMES', players: named });
     h.send({ type: 'SKIP_CALIBRATION' });
     h.send({ type: 'SKIP' });
     h.clock.increment(rules.countdownSec * 1000);
@@ -96,8 +93,8 @@ describe('session machine', () => {
     expect(h.state()).toBe('CALIBRATION');
     expect(h.ctx().sessionId).toBe(first + 1);
     expect(h.ctx().mode).toBe('duo');
-    // Same people, same names and player ids: they keep their leaderboard identity.
-    expect(h.ctx().players).toEqual(named);
+    // Same people, same characters.
+    expect(h.ctx().players).toEqual(players);
     expect(h.ctx().rematch).toBeNull();
     // A later normal finish goes back to attract.
     h.send({ type: 'ABORT' });
@@ -125,10 +122,9 @@ describe('session machine', () => {
         h.send({ type: 'START' });
         h.send({ type: 'SELECT_MODE', mode: 'duo' });
       },
-      NAME_ENTRY: (h) => h.send({ type: 'OPERATOR_START', mode: 'single' }),
       CALIBRATION: (h) => {
         h.send({ type: 'OPERATOR_START', mode: 'single' });
-        h.send({ type: 'CONFIRM_NAMES', players: [{ slot: 1, characterId: 'a', paletteId: 'b', name: 'Ada', playerId: 'player-001' }] });
+        h.send({ type: 'CONFIRM_CHARACTERS', players: [{ slot: 1, characterId: 'a', paletteId: 'b' }] });
       },
       TUTORIAL: (h) => {
         reach.CALIBRATION!(h);
@@ -170,24 +166,18 @@ describe('session machine', () => {
     expect(h.ctx().endReason).toBe('timeout');
   });
 
-  it('requires a name and a unique id for every player before calibration', () => {
+  it('goes from character select straight to calibration (no name entry)', () => {
     const h = boot();
     h.send({ type: 'OPERATOR_START', mode: 'duo' });
-    expect(h.state()).toBe('NAME_ENTRY');
-    const p = (slot: 1 | 2, name?: string, playerId?: string) => ({ slot, characterId: 'a', paletteId: 'b', name, playerId });
-    h.send({ type: 'CONFIRM_NAMES', players: [p(1, 'Ada', 'player-001')] });
-    expect(h.state()).toBe('NAME_ENTRY'); // one name missing in duo
-    h.send({ type: 'CONFIRM_NAMES', players: [p(1, 'Ada', 'player-001'), p(2, 'Bo', 'player-001')] });
-    expect(h.state()).toBe('NAME_ENTRY'); // duplicate id
-    h.send({ type: 'CONFIRM_NAMES', players: [p(1, 'Ada', 'player-001'), p(2, 'Ada', 'player-002')] });
-    expect(h.state()).toBe('CALIBRATION'); // same name is fine, ids keep them distinct
-    expect(h.ctx().players.map((x) => x.playerId)).toEqual(['player-001', 'player-002']);
+    expect(h.state()).toBe('CHARACTER_SELECT');
+    h.send({ type: 'CONFIRM_CHARACTERS', players: [{ slot: 1, characterId: 'a', paletteId: 'b' }, { slot: 2, characterId: 'a', paletteId: 'b' }] });
+    expect(h.state()).toBe('CALIBRATION');
   });
 
-  it('times out name entry back to reset', () => {
+  it('times out an operator-started session left at character select', () => {
     const h = boot();
     h.send({ type: 'OPERATOR_START', mode: 'single' });
-    h.clock.increment(rules.nameEntryTimeoutSec * 1000);
+    h.clock.increment(rules.selectionTimeoutSec * 1000);
     expect(h.state()).toBe('RESETTING');
   });
 
@@ -195,10 +185,10 @@ describe('session machine', () => {
     h.send({ type: 'OPERATOR_START', mode: 'duo' });
     expect(h.ctx().players).toHaveLength(2);
     h.send({
-      type: 'CONFIRM_NAMES',
+      type: 'CONFIRM_CHARACTERS',
       players: [
-        { slot: 1, characterId: 'a', paletteId: 'b', name: 'A', playerId: 'player-001' },
-        { slot: 2, characterId: 'a', paletteId: 'b', name: 'B', playerId: 'player-002' },
+        { slot: 1, characterId: 'a', paletteId: 'b' },
+        { slot: 2, characterId: 'a', paletteId: 'b' },
       ],
     });
     expect(h.state()).toBe('CALIBRATION');
@@ -256,7 +246,7 @@ describe('session machine', () => {
     h.send({ type: 'OPERATOR_START', mode: 'single' }); // ignored outside ATTRACT
     h.send({ type: 'START' });
     expect(h.ctx().sessionId).toBe(id);
-    expect(h.state()).toBe('NAME_ENTRY');
+    expect(h.state()).toBe('CHARACTER_SELECT');
   });
 
   it('escalates repeated recoverable errors to maintenance', () => {

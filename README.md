@@ -5,10 +5,9 @@ Surface Interactive Media for FUZE. Players dance to power up the FUZE festival
 stage: they follow illuminated moves, a webcam with pose tracking (MediaPipe Pose
 Landmarker) judges how well they copy them, and every good move charges a shared
 energy meter. At 100 % the virtual stage comes alive with lights, lasers and
-confetti. Solo and two-player sessions, player names
-and ids, a separate operator console, a live leaderboard window, and a LAN score
-feed for the event's main leaderboard (with player numbers for registered players; see
-[docs/score-feed-protocol.md](docs/score-feed-protocol.md)).
+confetti. Solo and two-player sessions and a separate operator console. Players
+pick a character and dance straight away: there is no name entry and no
+leaderboard (see [docs/decisions/0009-no-leaderboard.md](docs/decisions/0009-no-leaderboard.md)).
 
 Event content is data, not code: the FUZE branding is an event profile
 (`assets/profiles/fuze.json`), and characters, songs and dances are files in
@@ -78,9 +77,9 @@ Screenshots: `BOOTH_E2E_SCREENSHOTS=1 ... e2e/screenshots.spec.ts` (writes `docs
 
 ```
 apps/desktop/          Electron app (Forge + Vite)
-  src/main/            lifecycle, windows, protocols, security, IPC, settings, logs, score feed
-  src/preload/         narrow role-specific bridges (participant / operator / leaderboard)
-  src/renderer/        participant UI + 3D stage, operator console, leaderboard
+  src/main/            lifecycle, windows, protocols, security, IPC, settings, logs, session log
+  src/preload/         narrow role-specific bridges (participant / operator)
+  src/renderer/        participant UI + 3D stage, operator console
   src/workers/         MediaPipe pose worker
   e2e/                 Playwright Electron tests
 packages/
@@ -111,8 +110,6 @@ scripts/               asset/content tooling
 - [Building the installer and releasing](docs/release-checklist.md)
 - [Operator runbook](docs/operator-runbook.md)
 - [Hardware qualification](docs/hardware-qualification.md)
-- [Score feed protocol](docs/score-feed-protocol.md)
-- [Central registry and results (event-results/1)](docs/central-integration.md)
 - [Privacy](docs/privacy.md)
 - [Asset and font licences](docs/asset-licenses.md)
 - [UI design guide](docs/ui-design-guide.md) and [visual QA checklist](docs/visual-qa-checklist.md)

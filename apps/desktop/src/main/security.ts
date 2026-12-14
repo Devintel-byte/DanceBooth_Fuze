@@ -1,6 +1,6 @@
 import { app, session, type WebContents } from 'electron';
 
-export type Role = 'participant' | 'operator' | 'leaderboard';
+export type Role = 'participant' | 'operator';
 
 /**
  * Content Security Policy for app windows. Production is strict: no inline

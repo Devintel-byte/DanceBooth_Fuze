@@ -110,34 +110,3 @@ export function ensureOnDisplay(win: BrowserWindow | null, role: Role): void {
   if (role === 'participant' && wasKiosk) win.setKiosk(true);
 }
 
-/** Read-only public leaderboard; may be fullscreened and moved to another display. */
-export function createLeaderboardWindow(opts: {
-  url: string;
-  displayId: number | null;
-  avoidDisplayId: number | null;
-  devTools: boolean;
-}): BrowserWindow {
-  const display = pickDisplay(opts.displayId, opts.avoidDisplayId ?? undefined);
-  const { x, y, width, height } = display.workArea;
-  const w = Math.min(width - 80, 1280);
-  const h = Math.min(height - 80, 800);
-  const win = new BrowserWindow({
-    x: x + Math.floor((width - w) / 2),
-    y: y + Math.floor((height - h) / 2),
-    width: w,
-    height: h,
-    show: false,
-    backgroundColor: '#23150f',
-    title: 'FUZE Power Stage Leaderboard',
-    autoHideMenuBar: true,
-    fullscreenable: true,
-    webPreferences: {
-      ...baseWebPreferences,
-      devTools: opts.devTools,
-      preload: preloadPath('leaderboard'),
-    },
-  });
-  win.once('ready-to-show', () => win.show());
-  void win.loadURL(opts.url);
-  return win;
-}

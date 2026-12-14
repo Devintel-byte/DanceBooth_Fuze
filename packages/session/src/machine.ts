@@ -8,7 +8,6 @@ export const SESSION_STATES = [
   'ATTRACT',
   'MODE_SELECT',
   'CHARACTER_SELECT',
-  'NAME_ENTRY',
   'CALIBRATION',
   'TUTORIAL',
   'COUNTDOWN',
@@ -25,7 +24,6 @@ export type SessionStateName = (typeof SESSION_STATES)[number];
 export const ACTIVE_SESSION_STATES: readonly SessionStateName[] = [
   'MODE_SELECT',
   'CHARACTER_SELECT',
-  'NAME_ENTRY',
   'CALIBRATION',
   'TUTORIAL',
   'COUNTDOWN',
@@ -38,10 +36,6 @@ export interface PlayerSelection {
   slot: 1 | 2;
   characterId: string;
   paletteId: string;
-  /** Display name entered before the game (set at NAME_ENTRY). */
-  name?: string;
-  /** Serial id assigned by the booth for this name, e.g. player-001. */
-  playerId?: string;
 }
 
 export type EndReason = 'completed' | 'aborted' | 'error' | 'timeout';
@@ -91,8 +85,6 @@ export type SessionEvent =
   /** Operator: the song new sessions start with (also applies to a session still choosing). */
   | { type: 'SET_DEFAULT_ROUTINE'; routineId: string }
   | { type: 'CONFIRM_CHARACTERS'; players: PlayerSelection[] }
-  /** Players with names AND booth-assigned ids (registered before this event is sent). */
-  | { type: 'CONFIRM_NAMES'; players: PlayerSelection[] }
   | { type: 'CALIBRATED'; sessionId: number }
   | { type: 'SKIP_CALIBRATION' }
   /** Participant chose to start although calibration is not complete (offered after calibrationHelpSec). */
@@ -124,7 +116,6 @@ export const sessionMachine = setup({
   },
   delays: {
     selectionTimeout: ({ context }) => sec(context.rules.selectionTimeoutSec),
-    nameEntryTimeout: ({ context }) => sec(context.rules.nameEntryTimeoutSec),
     calibrationTimeout: ({ context }) => sec(context.rules.calibrationTimeoutSec),
     tutorial: ({ context }) => sec(context.rules.tutorialSec),
     countdown: ({ context }) => sec(context.rules.countdownSec),
@@ -142,11 +133,6 @@ export const sessionMachine = setup({
     canAutoRecover: ({ context }) => context.recoveryAttempts < context.maxRecoveryAttempts,
     hasRoutine: ({ context }) => context.routineId !== null,
     hasRematch: ({ context }) => context.rematch !== null,
-    namesComplete: ({ context, event }) =>
-      event.type === 'CONFIRM_NAMES' &&
-      event.players.length === (context.mode === 'duo' ? 2 : 1) &&
-      event.players.every((p) => !!p.name && !!p.playerId) &&
-      new Set(event.players.map((p) => p.playerId)).size === event.players.length,
   },
   actions: {
     beginSession: assign(({ context }) => ({
@@ -172,7 +158,7 @@ export const sessionMachine = setup({
     setRoutine: assign(({ event }) => (event.type === 'SELECT_ROUTINE' || event.type === 'SET_DEFAULT_ROUTINE' ? { routineId: event.routineId } : {})),
     setDefaultRoutine: assign(({ event }) => (event.type === 'SET_DEFAULT_ROUTINE' ? { defaultRoutineId: event.routineId } : {})),
     setPlayers: assign(({ event }) =>
-      event.type === 'CONFIRM_CHARACTERS' || event.type === 'CONFIRM_NAMES' ? { players: event.players } : {},
+      event.type === 'CONFIRM_CHARACTERS' ? { players: event.players } : {},
     ),
     markOperatorPause: assign({ pauseReason: 'operator' as const }),
     markTrackingPause: assign({ pauseReason: 'tracking-lost' as const }),
@@ -244,7 +230,7 @@ export const sessionMachine = setup({
         SET_DEFAULT_ROUTINE: { actions: ['setDefaultRoutine', 'setRoutine'] },
         OPERATOR_START: {
           guard: 'hasRoutine',
-          target: 'NAME_ENTRY',
+          target: 'CHARACTER_SELECT',
           actions: ['beginSession', 'applyOperatorStart'],
         },
       },
@@ -266,17 +252,8 @@ export const sessionMachine = setup({
         ACTIVITY: { target: 'CHARACTER_SELECT', reenter: true },
         SELECT_ROUTINE: { actions: 'setRoutine', target: 'CHARACTER_SELECT', reenter: true },
         SET_DEFAULT_ROUTINE: { actions: ['setDefaultRoutine', 'setRoutine'] },
-        CONFIRM_CHARACTERS: { guard: 'hasRoutine', target: 'NAME_ENTRY', actions: 'setPlayers' },
+        CONFIRM_CHARACTERS: { guard: 'hasRoutine', target: 'CALIBRATION', actions: 'setPlayers' },
         BACK: 'MODE_SELECT',
-        ABORT: { target: 'RESETTING', actions: 'endAborted' },
-      },
-    },
-    NAME_ENTRY: {
-      after: { nameEntryTimeout: { target: 'RESETTING', actions: 'endTimeout' } },
-      on: {
-        ACTIVITY: { target: 'NAME_ENTRY', reenter: true },
-        CONFIRM_NAMES: { guard: 'namesComplete', target: 'CALIBRATION', actions: 'setPlayers' },
-        BACK: 'CHARACTER_SELECT',
         ABORT: { target: 'RESETTING', actions: 'endAborted' },
       },
     },

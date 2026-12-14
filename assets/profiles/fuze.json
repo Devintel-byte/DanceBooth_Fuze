@@ -59,6 +59,7 @@
     "funkorama"
   ],
   "enabledCharacters": ["adaeze", "tunde", "zainab", "emeka"],
+  "homeCharacter": "adaeze",
   "defaultDifficulty": "easy",
   "modes": ["single", "duo"],
   "session": {

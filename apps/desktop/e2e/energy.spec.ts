@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { enterNames, launchBooth, type Booth } from './launch';
+import { launchBooth, type Booth } from './launch';
 
 /**
  * FUZE energy experience in REPLAY mode: the synthetic dancer copies the
@@ -21,7 +21,7 @@ test.afterAll(async () => {
 
 const state = (s: string) => `.app.state-${s.toLowerCase()}`;
 
-test('energy session: meter charges, stage powers up, ranked by time to full', async () => {
+test('energy session: meter charges and the stage powers up', async () => {
   const p = booth.participant;
   const shots: string[] = [];
   const shot = async (name: string) => {
@@ -38,7 +38,6 @@ test('energy session: meter charges, stage powers up, ranked by time to full', a
   await p.keyboard.press('Enter'); // solo
   await expect(p.locator(state('CHARACTER_SELECT'))).toBeVisible();
   await p.keyboard.press('Enter');
-  await enterNames(p, ['Ada']);
   await expect(p.locator(state('TUTORIAL'))).toBeVisible({ timeout: 20_000 });
   await expect(p.getByText('Follow the lit moves.')).toBeVisible();
   await p.keyboard.press('Enter');
@@ -69,7 +68,7 @@ test('energy session: meter charges, stage powers up, ranked by time to full', a
   }
 
   await expect(p.locator(state('RESULTS'))).toBeVisible({ timeout: 90_000 });
-  await expect(p.getByText('Ada powered the FUZE stage!')).toBeVisible();
+  await expect(p.getByText('You powered the FUZE stage!')).toBeVisible();
   await expect(p.getByText(/Full power in \d+ seconds/)).toBeVisible();
   await shot('fuze-07-results');
 

@@ -1,6 +1,6 @@
 # UI design guide
 
-A short guide to the participant, operator and leaderboard interfaces.
+A short guide to the participant and operator interfaces.
 Screenshots of each screen are in `docs/screenshots/`. They were captured in
 replay mode at 1584×861 (the window's default size) and at 1920×1080
 (`09-duo-calibration`).
@@ -32,7 +32,7 @@ runtime: `profile.colors.brandOrangeDark` becomes `--brand-orange-dark`.
 | `--brand-orange`                                          | P1 identity and the wordmark (always with **dark** text)  |
 | `--brand-gold`                                            | Selected state, celebration, scores on stage, P2 identity |
 | `--text-primary` / `--text-secondary`                     | Text on light surfaces                                    |
-| `--stage-background` / `--stage-panel` / `--text-on-dark` | Gameplay, results, leaderboard                            |
+| `--stage-background` / `--stage-panel` / `--text-on-dark` | Gameplay, results                                         |
 | `--status-*`                                              | Only for real status (camera, tracking, errors)           |
 | `--focus-ring`                                            | 4 px keyboard focus outline                               |
 
@@ -92,16 +92,13 @@ session event.
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ATTRACT                  | "Feel the beat." panel, a single **Start dancing** action, and the instructor dancing on the right                                                                                                                                                                           |
 | MODE_SELECT              | "How are you dancing?" with Solo and Two players tiles, plus Back and Continue                                                                                                                                                                                               |
-| CHARACTER_SELECT         | Character × outfit options per player. The chosen character appears on stage. Duo picks Player 1 first, then Player 2                                                                                                                                                        |
+| CHARACTER_SELECT         | Character × outfit options per player. The chosen character appears on stage. Duo picks Player 1 first, then Player 2. Confirming goes straight to calibration (no name entry)                                                                                               |
 | CALIBRATION              | Tracking view with standing zones, per-player plain-language prompts, a readiness checkmark and a progress bar                                                                                                                                                               |
 | TUTORIAL / COUNTDOWN     | One instruction, then large countdown numerals with an optional tick sound                                                                                                                                                                                                   |
 | PLAYING                  | Song title and progress, the next move, per-player badges, running points, and after each move the feedback word with "+N · N% match", plus a small tracking view. Solo shows ONE dancer; duo shows TWO (each wears that player's chosen character and performs the routine) |
 | PAUSED                   | A calm message. Tracking loss only pauses after the configured time                                                                                                                                                                                                          |
-| RESULTS                  | Large score, tier, details, today's board placement (real live data only), **Play again**, **Finish**, **View leaderboard** and a visible auto-reset countdown                                                                                                               |
+| RESULTS                  | Large score, tier, details, **Play again**, **Finish** and a visible auto-reset countdown                                                                                                                                                                                    |
 | RECOVERABLE_ERROR        | A plain message, **Try again**, "ask the attendant" and a small error code                                                                                                                                                                                                   |
 | MAINTENANCE / SELF_CHECK | "Back in a moment" or "Warming up…"                                                                                                                                                                                                                                          |
 
-The leaderboard window shows today's completed **live** sessions for the active
-event. Replay/demo, aborted and unjudged sessions never appear. It can go
-fullscreen and move to the next display from its own controls or from the
-operator console, and it remembers the display it was last shown on.
+There is no leaderboard (see [decision 0009](decisions/0009-no-leaderboard.md)).

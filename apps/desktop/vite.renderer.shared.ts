@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 import type { UserConfig } from 'vite';
 
 /** Shared renderer config; each window has its own HTML root and output dir. */
-export function rendererConfig(name: 'participant' | 'operator' | 'leaderboard'): UserConfig {
+export function rendererConfig(name: 'participant' | 'operator'): UserConfig {
   return {
     root: path.resolve(__dirname, 'src/renderer', name),
     plugins: [react()],

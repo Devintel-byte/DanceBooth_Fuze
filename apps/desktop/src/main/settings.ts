@@ -76,7 +76,6 @@ export function applyPatch(current: BoothSettings, patch: SettingsPatch): BoothS
     ...patch,
     camera: { ...current.camera, ...patch.camera },
     tracking: { ...current.tracking, ...patch.tracking },
-    scoreFeed: { ...current.scoreFeed, ...patch.scoreFeed },
   };
   return boothSettingsSchema.parse(next);
 }

@@ -160,6 +160,9 @@ export function loadContent(assetsRoot: string, opts: { verifyIntegrity?: boolea
         issues.push({ file: `profiles/${p.id}`, message: `enabled character unavailable: ${id}` });
       }
     }
+    if (p.homeCharacter && !p.enabledCharacters.includes(p.homeCharacter)) {
+      issues.push({ file: `profiles/${p.id}`, message: `home character is not an enabled character: ${p.homeCharacter}` });
+    }
     for (const ref of [p.logo, p.sponsor?.logo, p.menuMusic?.file, p.fonts.display.file, p.fonts.body.file]) {
       if (!ref) continue;
       const abs = resolveAssetPath(assetsRoot, ref);

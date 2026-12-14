@@ -1,10 +1,16 @@
 import { appendFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import path from 'node:path';
-import type { StoredRecord } from './leaderboard';
+import type { SessionRecord } from '@booth/contracts';
+
+export interface StoredRecord extends SessionRecord {
+  /** Unique, persistent id of this stored record (survives app restarts, unlike sessionId). */
+  recordId: string;
+  at: string;
+  eventId: string;
+}
 
 /**
- * Session results (no images). Players are referenced by their serial player
- * id; their names live in the player registry and can be cleared there. One
+ * Anonymous session results (no images, no names), kept as a local log. One
  * JSON-lines file per day; files older than the retention period are
  * deleted. Retention 0 disables storage entirely.
  */

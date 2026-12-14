@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { BootstrapData, CentralPlayersView, CharacterPreset } from '@booth/contracts';
+import type { BootstrapData, CharacterPreset } from '@booth/contracts';
 import type { PlayerSelection } from '@booth/session';
 import type { BoothRuntime, UiSnapshot } from './runtime/runtime';
 import { Stage } from './scene/Stage';
 import { StageBoundary } from './scene/StageBoundary';
 import { PerfOverlay } from './ui/PerfOverlay';
-import { NameEntryScreen } from './ui/NameEntry';
-import { booth } from '../shared/booth';
 import { uiCue } from './ui/ui-sounds';
 import {
   AttractScreen,
@@ -92,15 +90,6 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
   const snap: UiSnapshot = useSyncExternalStore(runtime.subscribe, runtime.getSnapshot);
   const characters = boot.characters.characters;
   const [selection, setSelection] = useState<PlayerSelection[]>([]);
-  // Officially registered participants (central registry), confirmed by the operator.
-  const [official, setOfficial] = useState<CentralPlayersView>({ official: false, slots: [] });
-  useEffect(() => {
-    void booth()
-      .centralGetPlayers()
-      .then(setOfficial)
-      .catch(() => undefined);
-    return booth().onCentralPlayers(setOfficial);
-  }, []);
   const [activeSlot, setActiveSlot] = useState<1 | 2>(1);
   const [modeIndex, setModeIndex] = useState(0);
   const modes = boot.profile.modes;
@@ -154,11 +143,6 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
   const onAction = useCallback(
     (a: Action) => {
       const s = runtime.state;
-      if (s === 'NAME_ENTRY') {
-        // The name screen owns its keyboard; forward controller actions to it.
-        window.dispatchEvent(new CustomEvent('booth-action', { detail: a }));
-        return;
-      }
       if (s === 'MODE_SELECT' || s === 'CHARACTER_SELECT') runtime.send({ type: 'ACTIVITY' });
       if (BUTTON_SCREENS.has(s)) {
         if (a === 'left' || a === 'up') moveFocus(-1);
@@ -228,7 +212,6 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
     const onKey = (e: KeyboardEvent) => {
       const a = KEYMAP[e.key];
       if (!a || e.repeat) return;
-      if (runtime.state === 'NAME_ENTRY') return; // handled by the name screen (typing)
       // Let a focused button activate natively (Enter/Space) on button-driven screens.
       const onButton = (document.activeElement as HTMLElement | null)?.tagName === 'BUTTON';
       if (a === 'confirm' && onButton && BUTTON_SCREENS.has(runtime.state)) return;
@@ -239,10 +222,10 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
     return () => window.removeEventListener('keydown', onKey);
   }, [onAction, runtime]);
   useGamepad(onAction);
-  // M mutes or unmutes the menu music (not while typing a name).
+  // M mutes or unmutes the menu music.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.key === 'm' || e.key === 'M') && !e.repeat && runtime.state !== 'NAME_ENTRY') runtime.toggleMenuMusic();
+      if ((e.key === 'm' || e.key === 'M') && !e.repeat) runtime.toggleMenuMusic();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -323,25 +306,6 @@ export function App({ runtime, boot }: { runtime: BoothRuntime; boot: BootstrapD
             onPick={pick}
             onConfirm={confirmCharacters}
             onBack={() => (activeSlot === 2 ? setActiveSlot(1) : runtime.send({ type: 'BACK' }))}
-          />
-        )}
-        {snap.state === 'NAME_ENTRY' && (
-          <NameEntryScreen
-            key={official.slots.map((s) => `${s.slot}:${s.displayName}`).join('|')}
-            slots={snap.mode === 'duo' ? [1, 2] : [1]}
-            initialNames={(snap.mode === 'duo' ? [1, 2] : [1]).map((slot) => official.slots.find((s) => s.slot === slot)?.displayName ?? null)}
-            onActivity={() => runtime.send({ type: 'ACTIVITY' })}
-            onCue={cue}
-            onBack={() => runtime.send({ type: 'BACK' })}
-            lookup={(slot, number) => booth().lookupPlayerNumber(slot, number)}
-            onSubmit={async (entries) => {
-              const registered = await booth().registerPlayers(entries);
-              const base = runtime.context.players.some((p) => p.characterId) ? runtime.context.players : selection;
-              runtime.send({
-                type: 'CONFIRM_NAMES',
-                players: base.map((p, i) => ({ ...p, name: registered[i]!.name, playerId: registered[i]!.playerId })),
-              });
-            }}
           />
         )}
         {snap.state === 'CALIBRATION' && <CalibrationScreen snap={snap} runtime={runtime} onBack={() => runtime.send({ type: 'ABORT' })} />}

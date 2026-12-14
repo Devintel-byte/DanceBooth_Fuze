@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { enterNames, launchBooth, type Booth } from './launch';
+import { confirmCharacters, launchBooth, type Booth } from './launch';
 
 /**
  * Operator console → Event settings: name, colours, logo and dance length are
@@ -65,7 +65,7 @@ test('event settings from the console reach the participant screen, and reset', 
 
   // The dance is cut to 20 s.
   await op.getByRole('button', { name: 'Start solo' }).click();
-  await enterNames(p, ['Ada']);
+  await confirmCharacters(p);
   await expect(p.locator(state('CALIBRATION'))).toBeVisible();
   await op.getByRole('button', { name: 'Skip calibration' }).click();
   await p.keyboard.press('Enter'); // skip tutorial

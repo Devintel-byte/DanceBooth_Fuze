@@ -1,6 +1,4 @@
 import { z } from 'zod';
-import type { PlayerNumberLookup } from './player-numbers';
-import type { CentralCandidate, CentralConfigPatch, CentralPlayersView, CentralStatus } from './central';
 import {
   boothErrorSchema,
   boothSettingsSchema,
@@ -48,149 +46,7 @@ export const IPC = {
   setCustomization: 'booth:set-customization',
   /** operator -> main (invoke). Stores an uploaded logo image in the booth's data folder; returns its asset path. */
   uploadLogo: 'booth:upload-logo',
-  /** participant -> main (invoke). Registers entered names; returns serial player ids. */
-  registerPlayers: 'booth:register-players',
-  /** operator -> main (invoke). Score feed status (port, addresses, clients). */
-  getFeedStatus: 'booth:get-feed-status',
-  /** operator -> main (invoke). Generates a new score-feed shared key. */
-  regenerateFeedKey: 'booth:regenerate-feed-key',
-  /** operator -> main (invoke). The score-feed shared key, only when the operator clicks Show or Copy. */
-  revealFeedKey: 'booth:reveal-feed-key',
-  /** operator -> main (invoke). Copies the shared key to the clipboard in the main process (the key does not pass through the console). */
-  copyFeedKey: 'booth:copy-feed-key',
-  /** operator -> main (invoke). Copies text (an address, the firewall command, the log) to the clipboard. */
-  copyText: 'booth:copy-text',
-  /** operator -> main (invoke). Main leaderboard connection log, newest first. */
-  getFeedLog: 'booth:get-feed-log',
-  /** main -> operator (event). A short notice about the main leaderboard connection. */
-  feedToast: 'booth:feed-toast',
-  /** participant -> main (invoke). Looks up ONE player number in the event's player list. */
-  lookupPlayerNumber: 'booth:lookup-player-number',
-  /** main -> operator (event). The player number being entered and who it belongs to, for the operator to check. */
-  playerEntry: 'booth:player-entry',
-  /** operator -> main (invoke). Clears today's leaderboard (names and scores) for the active event. */
-  clearLeaderboard: 'booth:clear-leaderboard',
-  /** participant|operator -> main (invoke). Opens or focuses the leaderboard window. */
-  openLeaderboard: 'booth:open-leaderboard',
-  /** any role -> main (invoke). Returns `Leaderboard`. */
-  getLeaderboard: 'booth:get-leaderboard',
-  /** main -> leaderboard|participant (event) when entries change. */
-  leaderboardUpdated: 'booth:leaderboard-updated',
-  /** leaderboard|operator -> main (invoke). Window placement controls. */
-  leaderboardWindow: 'booth:leaderboard-window',
-  /** leaderboard|operator -> main (invoke). Available displays. */
-  listDisplays: 'booth:list-displays',
-  // ---- central registry (event-results/1); operator only unless noted ----
-  /** operator -> main (invoke). Returns CentralStatus (never the credential). */
-  centralGetStatus: 'booth:central-status',
-  /** main -> operator (event). CentralStatus changed. */
-  centralStatusChanged: 'booth:central-status-changed',
-  /** operator -> main (invoke). Patch the central configuration. */
-  centralUpdateConfig: 'booth:central-update-config',
-  /** operator -> main (invoke). Store (replace) the source credential; write-only. */
-  centralSetCredential: 'booth:central-set-credential',
-  /** operator -> main (invoke). Check URL, credential and manifest. */
-  centralTestConnection: 'booth:central-test',
-  /** operator -> main (invoke). Resolve a player number for a slot; returns a candidate to confirm. */
-  centralResolve: 'booth:central-resolve',
-  /** operator -> main (invoke). Confirm the slot's candidate as the official participant. */
-  centralConfirm: 'booth:central-confirm',
-  /** operator -> main (invoke). Clear a slot's official participant (and candidate). */
-  centralClearSlot: 'booth:central-clear-slot',
-  /** operator -> main (invoke). Retry blocked results (one or all). */
-  centralRetry: 'booth:central-retry',
-  /** operator -> main (invoke). Run reconciliation now. */
-  centralReconcile: 'booth:central-reconcile',
-  /** operator -> main (invoke). Void or correct a submitted result (new revision). */
-  centralEditResult: 'booth:central-edit-result',
-  /** operator -> main (invoke). Give an unresolved local result its participant (resolve + submit). */
-  centralResolveUnresolved: 'booth:central-resolve-unresolved',
-  /** participant -> main (invoke). Official player names for the current session. */
-  centralGetPlayers: 'booth:central-get-players',
-  /** main -> participant (event). Official player names changed. */
-  centralPlayersChanged: 'booth:central-players-changed',
 } as const;
-
-export const leaderboardEntrySchema = z.object({
-  rank: z.number().int().positive(),
-  /** Unique key: one row per player (their best performance today). */
-  playerId: z.string(),
-  name: z.string(),
-  sessionId: z.number().int().nonnegative(),
-  slot: z.union([z.literal(1), z.literal(2)]),
-  /** Average match %, the ranking key. */
-  score: z.number().min(0),
-  points: z.number().int().nonnegative(),
-  routineId: z.string(),
-  routineTitle: z.string(),
-  mode: z.enum(['single', 'duo']),
-  at: z.string(),
-  /** Played without a player number (not competing for the event prize). */
-  guest: z.boolean().optional(),
-  /** Energy experience: meter reached (0..100) and seconds into the song it was full (null: not full). */
-  energyPercent: z.number().optional(),
-  fullAtSec: z.number().nullable().optional(),
-});
-export type LeaderboardEntry = z.infer<typeof leaderboardEntrySchema>;
-
-export interface Leaderboard {
-  eventName: string;
-  /** Local calendar day the board covers (YYYY-MM-DD). */
-  day: string;
-  entries: LeaderboardEntry[];
-  /** Completed live (webcam) sessions counted today. Replay/demo sessions never count. */
-  sessionsCounted: number;
-}
-
-export const leaderboardWindowCommandSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('fullscreen'), enabled: z.boolean() }),
-  z.object({ type: z.literal('move-to-display'), displayId: z.number().int() }),
-  z.object({ type: z.literal('close') }),
-]);
-export type LeaderboardWindowCommand = z.infer<typeof leaderboardWindowCommandSchema>;
-
-/** Main leaderboard connection, as the operator console shows it. Never contains the shared key. */
-export interface FeedStatusInfo {
-  enabled: boolean;
-  listening: boolean;
-  port: number;
-  boothId: string;
-  /** off: disabled · waiting: listening, main leaderboard not connected · connected · problem (see `problem`). */
-  state: 'off' | 'waiting' | 'connected' | 'problem';
-  problem: string | null;
-  /** The connected main leaderboard (client=leaderboardhq), if any. */
-  mainLeaderboard: { ip: string; connectedAt: string } | null;
-  /** Other connected clients ("scoreboard"). */
-  scoreboards: { ip: string; connectedAt: string }[];
-  /** What to type into the main leaderboard: `IP:port`, one per LAN address. */
-  addresses: string[];
-  hasKey: boolean;
-  lastSessionSentAt: string | null;
-  /** Player list received from the main leaderboard (null: never received). */
-  playerList: { count: number; receivedAt: string; title: string | null } | null;
-  /** One-time Windows firewall rule for the port (run in an Administrator PowerShell). */
-  firewallCommand: string;
-}
-
-export interface FeedLogEntry {
-  at: string;
-  level: 'info' | 'warn' | 'error';
-  message: string;
-}
-
-export interface FeedToast {
-  level: 'good' | 'warn' | 'bad' | 'info';
-  message: string;
-}
-
-export interface DisplayInfo {
-  id: number;
-  label: string;
-  primary: boolean;
-  width: number;
-  height: number;
-  hostsLeaderboard: boolean;
-}
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
 
@@ -273,52 +129,6 @@ export const logEntrySchema = z.object({
 });
 export type LogEntry = z.infer<typeof logEntrySchema>;
 
-/**
- * Display names: 1-16 characters of letters, digits, spaces, . ' -
- * (any script). Trimmed and whitespace-collapsed before use.
- */
-export const playerNameSchema = z
-  .string()
-  .transform((s) => s.normalize('NFC').trim().replace(/\s+/g, ' '))
-  .pipe(z.string().min(1, 'Enter a name').max(16, 'Use 16 characters or fewer').regex(/^[\p{L}\p{N} .'-]+$/u, 'Use letters and numbers only'));
-
-/** Serial player id, unique within an event on this booth, e.g. player-001. */
-export const playerIdSchema = z.string().regex(/^player-\d{3,6}$/);
-
-/** Player number as typed: 4 digits (spaces and dashes ignored), kept as text. */
-export const playerNumberInputSchema = z.string().trim().min(1).max(16);
-
-/**
- * One entry per player slot. `name` is required for guests and for numbers the
- * booth does not recognise; for a recognised number the main process uses the
- * registered name instead.
- */
-export const registerPlayersSchema = z.object({
-  players: z
-    .array(
-      z.object({
-        name: z.string().max(200).optional(),
-        number: playerNumberInputSchema.optional(),
-      }),
-    )
-    .min(1)
-    .max(2),
-});
-export const lookupPlayerNumberSchema = z.object({ slot: z.union([z.literal(1), z.literal(2)]), number: z.string().max(16) });
-
-/** What the operator sees while a player enters their number (the public screen never shows the number). */
-export type PlayerEntryView =
-  | { slot: 1 | 2; number: string; status: PlayerNumberLookup['status']; name: string | null }
-  | { slot: 1 | 2; number: null; status: 'none'; name: null };
-export interface RegisteredPlayer {
-  playerId: string;
-  name: string;
-  /** The 4-digit player number, when one was given. */
-  number?: string;
-  /** The number was found in the event's player list. */
-  numberRecognised?: boolean;
-}
-
 export const sessionRecordSchema = z.object({
   sessionId: z.number().int().nonnegative(),
   routineId: z.string().max(64),
@@ -331,8 +141,6 @@ export const sessionRecordSchema = z.object({
     .array(
       z.object({
         slot: z.union([z.literal(1), z.literal(2)]),
-        /** Registered player; the main process checks it exists before storing. */
-        playerId: playerIdSchema.optional(),
         score: z.number().min(0),
         points: z.number().int().nonnegative().optional(),
         judgedMoves: z.number().int().nonnegative(),
@@ -359,14 +167,6 @@ export const settingsPatchSchema = z
     uiSoundVolume: z.number().min(0).max(1),
     maxRenderFps: z.number().int().min(0).max(144),
     kiosk: z.boolean(),
-    scoreFeed: z
-      .object({
-        enabled: z.boolean(),
-        port: z.number().int().min(1024).max(65535),
-        boothId: z.string().regex(/^[a-z0-9][a-z0-9-]{0,31}$/),
-      })
-      .partial()
-      .strict(),
   })
   .partial()
   .strict();
@@ -427,7 +227,7 @@ export type BootstrapData = z.infer<typeof bootstrapDataSchema>;
 
 /** The API exposed on `window.booth` by the preload script. */
 export interface BoothBridge {
-  role: 'participant' | 'operator' | 'leaderboard';
+  role: 'participant' | 'operator';
   getBootstrap(): Promise<BootstrapData>;
   log(entry: LogEntry): void;
   // participant
@@ -447,41 +247,4 @@ export interface BoothBridge {
   onStatus(listener: (status: ParticipantStatus) => void): () => void;
   // shared
   onSettingsChanged(listener: (settings: z.infer<typeof boothSettingsSchema>) => void): () => void;
-  openLeaderboard(): Promise<void>;
-  getLeaderboard(): Promise<Leaderboard>;
-  onLeaderboardUpdated(listener: (board: Leaderboard) => void): () => void;
-  // participant: names (+ player numbers) -> serial ids
-  registerPlayers(players: { name?: string; number?: string }[]): Promise<RegisteredPlayer[]>;
-  /** Looks up a typed number (send an empty string to clear the operator's view for that slot). */
-  lookupPlayerNumber(slot: 1 | 2, number: string): Promise<PlayerNumberLookup>;
-  // operator: player entry check
-  onPlayerEntry(listener: (entry: PlayerEntryView) => void): () => void;
-  // operator: score feed + leaderboard maintenance
-  getFeedStatus(): Promise<FeedStatusInfo>;
-  regenerateFeedKey(): Promise<FeedStatusInfo>;
-  revealFeedKey(): Promise<string | null>;
-  copyFeedKey(): Promise<boolean>;
-  copyText(text: string): Promise<void>;
-  getFeedLog(): Promise<FeedLogEntry[]>;
-  onFeedToast(listener: (toast: FeedToast) => void): () => void;
-  clearLeaderboard(): Promise<void>;
-  // leaderboard + operator
-  leaderboardWindow(command: LeaderboardWindowCommand): Promise<void>;
-  listDisplays(): Promise<DisplayInfo[]>;
-  // central registry (operator)
-  centralGetStatus(): Promise<CentralStatus>;
-  onCentralStatus(listener: (status: CentralStatus) => void): () => void;
-  centralUpdateConfig(patch: CentralConfigPatch): Promise<CentralStatus>;
-  centralSetCredential(credential: string): Promise<CentralStatus>;
-  centralTestConnection(): Promise<{ ok: boolean; message: string }>;
-  centralResolve(slot: 1 | 2, code: string): Promise<{ ok: true; candidate: CentralCandidate } | { ok: false; error: string }>;
-  centralConfirm(slot: 1 | 2): Promise<{ ok: true } | { ok: false; error: string }>;
-  centralClearSlot(slot: 1 | 2): Promise<void>;
-  centralRetry(resultId?: string): Promise<void>;
-  centralReconcile(): Promise<{ ok: boolean; message: string }>;
-  centralEditResult(edit: { kind: 'void'; resultId: string } | { kind: 'correct'; resultId: string; points: number }): Promise<{ ok: true } | { ok: false; error: string }>;
-  centralResolveUnresolved(resultId: string, code: string): Promise<{ ok: true; displayName: string } | { ok: false; error: string }>;
-  // central registry (participant)
-  centralGetPlayers(): Promise<CentralPlayersView>;
-  onCentralPlayers(listener: (view: CentralPlayersView) => void): () => void;
 }

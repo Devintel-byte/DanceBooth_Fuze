@@ -18,10 +18,9 @@ const notAllowed = (name: string) => () => {
   throw new Error(`${name} is not available in this window`);
 };
 
-export function exposeBridge(role: 'participant' | 'operator' | 'leaderboard'): void {
+export function exposeBridge(role: 'participant' | 'operator'): void {
   const participant = role === 'participant';
   const operator = role === 'operator';
-  const leaderboard = role === 'leaderboard';
   const bridge: BoothBridge = {
     role,
     getBootstrap: () => ipcRenderer.invoke(IPC.getBootstrap),
@@ -41,38 +40,6 @@ export function exposeBridge(role: 'participant' | 'operator' | 'leaderboard'): 
     uploadLogo: operator ? (bytes) => ipcRenderer.invoke(IPC.uploadLogo, { bytes }) : notAllowed('uploadLogo'),
     onStatus: operator ? (l) => subscribe(IPC.operatorStatus, l) : notAllowed('onStatus'),
 
-    openLeaderboard: leaderboard ? notAllowed('openLeaderboard') : () => ipcRenderer.invoke(IPC.openLeaderboard),
-    getLeaderboard: () => ipcRenderer.invoke(IPC.getLeaderboard),
-    onLeaderboardUpdated: (l) => subscribe(IPC.leaderboardUpdated, l),
-    leaderboardWindow: participant ? notAllowed('leaderboardWindow') : (c) => ipcRenderer.invoke(IPC.leaderboardWindow, c),
-    listDisplays: participant ? notAllowed('listDisplays') : () => ipcRenderer.invoke(IPC.listDisplays),
-
-    registerPlayers: participant ? (players) => ipcRenderer.invoke(IPC.registerPlayers, { players }) : notAllowed('registerPlayers'),
-    lookupPlayerNumber: participant ? (slot, number) => ipcRenderer.invoke(IPC.lookupPlayerNumber, { slot, number }) : notAllowed('lookupPlayerNumber'),
-    onPlayerEntry: operator ? (l) => subscribe(IPC.playerEntry, l) : notAllowed('onPlayerEntry'),
-    getFeedStatus: operator ? () => ipcRenderer.invoke(IPC.getFeedStatus) : notAllowed('getFeedStatus'),
-    regenerateFeedKey: operator ? () => ipcRenderer.invoke(IPC.regenerateFeedKey) : notAllowed('regenerateFeedKey'),
-    revealFeedKey: operator ? () => ipcRenderer.invoke(IPC.revealFeedKey) : notAllowed('revealFeedKey'),
-    copyFeedKey: operator ? () => ipcRenderer.invoke(IPC.copyFeedKey) : notAllowed('copyFeedKey'),
-    copyText: operator ? (text) => ipcRenderer.invoke(IPC.copyText, { text }) : notAllowed('copyText'),
-    getFeedLog: operator ? () => ipcRenderer.invoke(IPC.getFeedLog) : notAllowed('getFeedLog'),
-    onFeedToast: operator ? (l) => subscribe(IPC.feedToast, l) : notAllowed('onFeedToast'),
-    clearLeaderboard: operator ? () => ipcRenderer.invoke(IPC.clearLeaderboard) : notAllowed('clearLeaderboard'),
-
-    centralGetStatus: operator ? () => ipcRenderer.invoke(IPC.centralGetStatus) : notAllowed('centralGetStatus'),
-    onCentralStatus: operator ? (l) => subscribe(IPC.centralStatusChanged, l) : notAllowed('onCentralStatus'),
-    centralUpdateConfig: operator ? (p) => ipcRenderer.invoke(IPC.centralUpdateConfig, p) : notAllowed('centralUpdateConfig'),
-    centralSetCredential: operator ? (credential) => ipcRenderer.invoke(IPC.centralSetCredential, { credential }) : notAllowed('centralSetCredential'),
-    centralTestConnection: operator ? () => ipcRenderer.invoke(IPC.centralTestConnection) : notAllowed('centralTestConnection'),
-    centralResolve: operator ? (slot, code) => ipcRenderer.invoke(IPC.centralResolve, { slot, code }) : notAllowed('centralResolve'),
-    centralConfirm: operator ? (slot) => ipcRenderer.invoke(IPC.centralConfirm, { slot }) : notAllowed('centralConfirm'),
-    centralClearSlot: operator ? (slot) => ipcRenderer.invoke(IPC.centralClearSlot, { slot }) : notAllowed('centralClearSlot'),
-    centralRetry: operator ? (resultId) => ipcRenderer.invoke(IPC.centralRetry, resultId ? { resultId } : {}) : notAllowed('centralRetry'),
-    centralReconcile: operator ? () => ipcRenderer.invoke(IPC.centralReconcile) : notAllowed('centralReconcile'),
-    centralEditResult: operator ? (edit) => ipcRenderer.invoke(IPC.centralEditResult, edit) : notAllowed('centralEditResult'),
-    centralResolveUnresolved: operator ? (resultId, code) => ipcRenderer.invoke(IPC.centralResolveUnresolved, { resultId, code }) : notAllowed('centralResolveUnresolved'),
-    centralGetPlayers: participant ? () => ipcRenderer.invoke(IPC.centralGetPlayers) : notAllowed('centralGetPlayers'),
-    onCentralPlayers: participant ? (l) => subscribe(IPC.centralPlayersChanged, l) : notAllowed('onCentralPlayers'),
   };
   contextBridge.exposeInMainWorld('booth', bridge);
 }

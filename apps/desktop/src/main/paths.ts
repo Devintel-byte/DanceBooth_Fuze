@@ -16,7 +16,7 @@ export function rendererRoot(): string {
   return path.join(__dirname, '..', 'renderer');
 }
 
-export function preloadPath(role: 'participant' | 'operator' | 'leaderboard'): string {
+export function preloadPath(role: 'participant' | 'operator'): string {
   return path.join(__dirname, `${role}.cjs`);
 }
 

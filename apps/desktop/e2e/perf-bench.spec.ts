@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { enterNames, launchBooth } from './launch';
+import { confirmCharacters, launchBooth } from './launch';
 
 /**
  * Hardware benchmark (real webcam): tracking rate and render rate while the
@@ -27,7 +27,7 @@ test('tracking and render rates during gameplay', async () => {
       const op = booth.operator;
       await expect(p.locator('.app.state-attract')).toBeVisible({ timeout: 60_000 });
       await op.getByRole('button', { name: 'Start solo' }).click();
-      await enterNames(p, ['Bench']);
+      await confirmCharacters(p);
       await op.getByRole('button', { name: 'Skip calibration' }).click();
       await p.keyboard.press('Enter');
       await expect(p.locator('.app.state-playing, .app.state-paused')).toBeVisible({ timeout: 15_000 });

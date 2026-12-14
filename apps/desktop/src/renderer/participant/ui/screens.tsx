@@ -17,7 +17,6 @@ import {
   SelectionTile,
   StatusBadge,
 } from '../../components';
-import { booth } from '../../shared/booth';
 import type { BoothRuntime, UiSnapshot } from '../runtime/runtime';
 import { SkeletonOverlay } from './SkeletonOverlay';
 import { EnergyGauge, MoveStrip } from './energy';
@@ -467,7 +466,6 @@ function EnergyHud({ snap, runtime, label }: { snap: UiSnapshot; runtime: BoothR
         {snap.players.map((p) => (
           <div key={p.slot} className={`hud-player hud-player-energy p${p.slot}`}>
             {snap.players.length === 2 && <PlayerBadge slot={p.slot} />}
-            {p.name && <span className="hud-name">{p.name}</span>}
             {p.lastFeedback && (
               <span key={p.feedbackSeq} className={`feedback fb-${p.lastFeedback}`}>
                 {ENERGY_FEEDBACK[p.lastFeedback] ?? FEEDBACK_TEXT[p.lastFeedback]}
@@ -503,7 +501,6 @@ export function PlayingHud({ snap, runtime, profile }: { snap: UiSnapshot; runti
         {snap.players.map((p) => (
           <div key={p.slot} className={`hud-player p${p.slot}`}>
             <PlayerBadge slot={p.slot} />
-            {p.name && <span className="hud-name">{p.name}</span>}
             {p.locked && <span className="hud-locked">Locked in</span>}
             <span className="points tabular">{p.points.toLocaleString()}</span>
             <span className="points-caption">points</span>
@@ -555,23 +552,16 @@ export function ResultsScreen({
       <h2 className="screen-title">
         {duo
           ? leader
-            ? `${snap.players.find((p) => p.slot === leader)?.name ?? `Player ${leader}`} takes the lead!`
+            ? `Player ${leader} takes the lead!`
             : 'A perfect tie!'
-          : `What a performance${snap.players[0]?.name ? `, ${snap.players[0].name}` : ''}!`}
+          : 'What a performance!'}
       </h2>
       <div className={`result-cards n${snap.results.length}`}>
         {snap.results.map(({ slot, summary }) => {
           const tier = tierFor(summary.percent);
-          const placement = snap.placements.find((p) => p.slot === slot);
-          const who = snap.players.find((p) => p.slot === slot);
           return (
             <div key={slot} className={`result-card ${leader === slot ? 'is-leader' : ''}`}>
               {duo && <PlayerBadge slot={slot} />}
-              {who?.name && (
-                <span className="result-name">
-                  {who.name} <span className="result-id">{who.playerId}</span>
-                </span>
-              )}
               <span className="result-score tabular">{summary.points.toLocaleString()}</span>
               <span className="result-score-label">points</span>
               <span className="result-tier">{tier.title}</span>
@@ -580,11 +570,6 @@ export function ResultsScreen({
                 {summary.feedbackCounts.perfect + summary.feedbackCounts.great} matched · {summary.feedbackCounts.good} close · best streak {summary.bestStreak}
                 {summary.insufficientEvidence > 0 ? ` · ${summary.insufficientEvidence} moves we couldn’t see` : ''}
               </span>
-              {placement && (
-                <span className="placement">
-                  #{placement.rank} on today’s board
-                </span>
-              )}
             </div>
           );
         })}
@@ -594,7 +579,6 @@ export function ResultsScreen({
           Play again
         </PrimaryButton>
         <SecondaryButton onClick={onFinish}>Finish</SecondaryButton>
-        <SecondaryButton onClick={() => void booth().openLeaderboard()}>View leaderboard</SecondaryButton>
       </div>
       {snap.resultsSecondsLeft !== null && (
         <p className="footnote tabular" aria-live="off">
@@ -620,28 +604,22 @@ function EnergyResults({
   onFinish: () => void;
 }) {
   const e = snap.energy!;
-  const names = snap.players.map((p) => p.name).filter(Boolean) as string[];
-  const duo = snap.players.length === 2;
-  const placement = snap.placements[0];
   const stage = `${profile.eventName} stage`;
   return (
     <section className={`results energy-results panel-dark ${e.full ? 'is-full' : ''}`}>
-      <h2 className="screen-title">{e.full ? `${duo ? 'You' : names[0] ?? 'You'} powered the ${stage}!` : `${stage} ${e.percent}% powered`}</h2>
+      <h2 className="screen-title">{e.full ? `You powered the ${stage}!` : `${stage} ${e.percent}% powered`}</h2>
       <div className="energy-result">
         <span className="result-score tabular">{e.percent}%</span>
         <span className="result-score-label">{profile.energy.meterLabel}</span>
         <span className="result-msg">
           {e.full && e.fullAtSec !== null ? `Full power in ${Math.round(e.fullAtSec)} seconds` : e.percent >= 60 ? 'So close! Copy the lit moves to charge faster.' : 'Follow the lit moves to charge the stage.'}
         </span>
-        {names.length > 0 && <span className="result-name">{names.join(' & ')}</span>}
-        {placement && <span className="placement">#{placement.rank} on today’s board</span>}
       </div>
       <div className="action-row">
         <PrimaryButton ref={again} icon={<PlayIcon />} onClick={onPlayAgain}>
           Play again
         </PrimaryButton>
         <SecondaryButton onClick={onFinish}>Finish</SecondaryButton>
-        <SecondaryButton onClick={() => void booth().openLeaderboard()}>View leaderboard</SecondaryButton>
       </div>
       {snap.resultsSecondsLeft !== null && (
         <p className="footnote tabular" aria-live="off">
